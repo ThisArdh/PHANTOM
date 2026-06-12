@@ -1,0 +1,8 @@
+# Konfigurasi Supabase CLI (dipakai bila deploy via `supabase functions deploy`).
+# Bila deploy lewat dashboard: MATIKAN "Enforce JWT verification" untuk fungsi ingest —
+# perangkat melakukan autentikasi lewat header x-device-key, bukan JWT.
+
+project_id = "toilet-masjid"
+
+[functions.ingest]
+verify_jwt = false

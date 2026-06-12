@@ -1,0 +1,11 @@
+# Setting network agresif: koneksi di lokasi ini lambat (~50-70 KB/s) dan tarball
+# besar (next, @next/swc ~40MB) butuh waktu unduh panjang. Kurangi bila tidak perlu.
+fetchTimeout: 3600000
+fetchRetries: 10
+fetchRetryMintimeout: 15000
+fetchRetryMaxtimeout: 180000
+networkConcurrency: 1
+
+allowBuilds:
+  esbuild: true
+  "@tailwindcss/oxide": true

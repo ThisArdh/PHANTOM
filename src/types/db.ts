@@ -1,0 +1,55 @@
+// Tipe baris tabel Postgres (lihat supabase/migrations/001_init.sql)
+
+export type RoomState =
+  | "BERSIH"
+  | "PERLU_DIBERSIHKAN"
+  | "MENUNGGU_KONFIRMASI"
+  | "VERIFIKASI";
+
+export interface RoomRow {
+  id: string;
+  mosque_id: string | null;
+  name: string;
+  slug: string;
+  state: RoomState;
+  state_changed_at: string;
+  calibration_until: string | null;
+}
+
+export interface StallRow {
+  id: string;
+  room_id: string;
+  label: string;
+}
+
+export interface DeviceRow {
+  id: string;
+  room_id: string | null;
+  kind: "room_node" | "tank_node";
+  name: string;
+  last_seen_at: string | null;
+  battery_pct: number | null;
+  active: boolean;
+}
+
+export interface ReadingRow {
+  id: number;
+  device_id: string;
+  seq: number;
+  sampled_at: string;
+  voc_index: number | null;
+  temp_c: number | null;
+  rh_pct: number | null;
+  battery_pct: number | null;
+  flood: boolean | null;
+  tank_level_pct: number | null;
+  pir_count: number | null;
+}
+
+export interface StallCountDbRow {
+  id: number;
+  reading_id: number;
+  stall_id: string;
+  seq: number;
+  cumulative_count: number;
+}

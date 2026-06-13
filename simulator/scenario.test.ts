@@ -49,6 +49,24 @@ describe("skenario normal — node ruangan", () => {
   });
 });
 
+describe("skenario bau_tinggi — node ruangan", () => {
+  it("menghasilkan VOC > 150 di setiap tick", () => {
+    const rng = seededRng(99);
+    let state = createDeviceState("room_node", ["Bilik 1", "Bilik 2"]);
+    for (let i = 0; i < 10; i++) {
+      const tick = nextTick(state, {
+        now: new Date(Date.UTC(2026, 5, 12, 8, 0, i * 10)),
+        rng,
+        scenario: "bau_tinggi",
+      });
+      state = tick.state;
+      expect(validatePayload(tick.payload).ok).toBe(true);
+      expect(tick.payload.metrics.voc_index).toBeGreaterThan(150);
+      expect(tick.payload.stall_counts).toBeDefined();
+    }
+  });
+});
+
 describe("skenario normal — node tandon", () => {
   it("mengirim tank_level_pct tanpa stall_counts", () => {
     const rng = seededRng(7);

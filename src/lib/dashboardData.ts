@@ -4,6 +4,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
+  CleaningRow,
   DeviceRow,
   ReadingRow,
   RoomRow,
@@ -22,6 +23,7 @@ export interface RoomView {
   usageTotal: number;
   batteryPct: number | null;
   lastSeenAt: string | null;
+  lastCleaning: Pick<CleaningRow, "confirmed_at" | "checklist" | "verify_result"> | null;
 }
 
 export interface TankView {
@@ -39,12 +41,11 @@ export interface DashboardData {
 export async function fetchDashboardData(
   supabase: SupabaseClient,
 ): Promise<DashboardData> {
-  const [roomsRes, stallsRes, devicesRes, readingsRes, countsRes] =
+  const [roomsRes, stallsRes, devicesRes, readingsRes, countsRes, cleaningsRes] =
     await Promise.all([
       supabase.from("rooms").select("*").order("name"),
       supabase.from("stalls").select("id, room_id, label"),
       supabase.from("devices").select("*"),
-      // Baris terbaru cukup: 3 perangkat × ~30 baris terakhir
       supabase
         .from("readings")
         .select("*")
@@ -55,6 +56,12 @@ export async function fetchDashboardData(
         .select("stall_id, seq, cumulative_count")
         .order("id", { ascending: false })
         .limit(300),
+      supabase
+        .from("cleanings")
+        .select("room_id, confirmed_at, checklist, verify_result")
+        .not("confirmed_at", "is", null)
+        .order("confirmed_at", { ascending: false })
+        .limit(20),
     ]);
 
   const rooms = (roomsRes.data ?? []) as RoomRow[];
@@ -66,6 +73,14 @@ export async function fetchDashboardData(
     seq: number;
     cumulative_count: number;
   }[];
+  const cleanings = (cleaningsRes.data ?? []) as Pick<
+    CleaningRow,
+    "room_id" | "confirmed_at" | "checklist" | "verify_result"
+  >[];
+  // Ambil cleaning terakhir per room (sudah diurutkan desc, jadi ambil first match).
+  const lastCleaningByRoom = new Map(
+    cleanings.map((c) => [c.room_id, c] as const).reverse(),
+  );
 
   const roomViews: RoomView[] = rooms.map((room) => {
     const device = devices.find(
@@ -81,6 +96,7 @@ export async function fetchDashboardData(
     );
     const roomCounts = counts.filter((c) => stallIds.has(c.stall_id));
 
+    const lc = lastCleaningByRoom.get(room.id) ?? null;
     return {
       id: room.id,
       name: room.name,
@@ -92,6 +108,9 @@ export async function fetchDashboardData(
       usageTotal: usageTotalFromCumulative(roomCounts),
       batteryPct: device?.battery_pct ?? null,
       lastSeenAt: device?.last_seen_at ?? null,
+      lastCleaning: lc
+        ? { confirmed_at: lc.confirmed_at, checklist: lc.checklist, verify_result: lc.verify_result }
+        : null,
     };
   });
 

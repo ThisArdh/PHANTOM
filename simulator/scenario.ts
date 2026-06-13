@@ -5,7 +5,7 @@
 
 import type { IngestPayload } from "../supabase/functions/_shared/contract";
 
-export type ScenarioName = "normal" | "bau_tinggi";
+export type ScenarioName = "normal" | "bau_tinggi" | "bersih_palsu";
 
 export type DeviceKind = "room_node" | "tank_node";
 
@@ -68,8 +68,8 @@ export function nextTick(
       newUsage += visits;
     }
 
-    // VOC: skenario bau_tinggi paksa range tinggi; normal berkelana di sekitar baseline
-    if (opts.scenario === "bau_tinggi") {
+    // VOC: bau_tinggi & bersih_palsu paksa range tinggi (bersih_palsu = bau tak turun setelah "bersih")
+    if (opts.scenario === "bau_tinggi" || opts.scenario === "bersih_palsu") {
       next.vocIndex = clamp(180 + (rng() - 0.5) * 30, 155, 210);
     } else {
       const drift = (rng() - 0.5) * 8;

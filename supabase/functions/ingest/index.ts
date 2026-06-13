@@ -7,7 +7,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { validatePayload } from "../_shared/contract.ts";
 import { evaluateDirty, type DirtyRules } from "../_shared/rules.ts";
-import { sendTelegramMessage } from "../_shared/telegram.ts";
+import { escMd, sendTelegramMessage } from "../_shared/telegram.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -65,7 +65,6 @@ Deno.serve(async (req) => {
   }
   const payload = validation.payload;
 
-  // Insert reading — idempoten via unique (device_id, seq).
   const { data: inserted, error: insertError } = await admin
     .from("readings")
     .upsert(
@@ -86,13 +85,10 @@ Deno.serve(async (req) => {
     .select("id")
     .maybeSingle();
 
-  if (insertError) {
-    return json({ error: insertError.message }, 500);
-  }
+  if (insertError) return json({ error: insertError.message }, 500);
 
   const duplicate = inserted === null;
 
-  // Stall counts hanya untuk reading baru pada node ruangan.
   if (!duplicate && device.room_id && payload.stall_counts?.length) {
     const { data: stalls, error: stallsError } = await admin
       .from("stalls")
@@ -102,7 +98,6 @@ Deno.serve(async (req) => {
 
     const byLabel = new Map((stalls ?? []).map((s) => [s.label, s.id]));
 
-    // Label baru dari perangkat → buat bilik otomatis.
     const unknown = payload.stall_counts.filter((sc) => !byLabel.has(sc.stall_label));
     if (unknown.length) {
       const { data: created, error: createError } = await admin
@@ -125,7 +120,6 @@ Deno.serve(async (req) => {
     if (countsError) return json({ error: countsError.message }, 500);
   }
 
-  // Tanda hidup perangkat.
   await admin
     .from("devices")
     .update({
@@ -136,9 +130,12 @@ Deno.serve(async (req) => {
     })
     .eq("id", device.id);
 
-  // === Evaluasi aturan kotor (hanya untuk reading baru dari node ruangan) ===
   if (!duplicate && device.room_id && device.kind === "room_node") {
-    await evaluateDirtyAndNotify(device.room_id, payload.metrics.voc_index ?? null, payload.stall_counts);
+    await evaluateDirtyAndNotify(
+      device.room_id,
+      payload.metrics.voc_index ?? null,
+      payload.stall_counts,
+    );
   }
 
   return json({ ok: true, duplicate });
@@ -155,7 +152,6 @@ async function evaluateDirtyAndNotify(
     .eq("id", roomId)
     .maybeSingle();
 
-  // Hanya evaluasi jika ruangan sedang BERSIH — kondisi kotor berlanjut tidak kirim ulang.
   if (!room || room.state !== "BERSIH") return;
 
   const { data: settingsRows } = await admin.from("settings").select("key, value");
@@ -168,22 +164,39 @@ async function evaluateDirtyAndNotify(
     timeHours: Number(s.time_dirty_hours ?? 5),
   };
 
-  const currentUsage = (stallCounts ?? []).reduce((sum, sc) => sum + sc.cumulative_count, 0);
+  const currentUsage = (stallCounts ?? []).reduce(
+    (sum, sc) => sum + sc.cumulative_count,
+    0,
+  );
   const usageSinceClean = Math.max(0, currentUsage - (room.usage_baseline ?? 0));
 
-  const stateChangedAt = room.state_changed_at ? new Date(room.state_changed_at).getTime() : 0;
+  const stateChangedAt = room.state_changed_at
+    ? new Date(room.state_changed_at).getTime()
+    : 0;
   const hoursSinceClean = (Date.now() - stateChangedAt) / (1000 * 60 * 60);
 
   const evaluation = evaluateDirty({ vocIndex, usageSinceClean, hoursSinceClean, rules });
   if (!evaluation.dirty) return;
 
-  // Transisi state.
+  // Buat cleaning record dulu — ID-nya masuk ke callback tombol Telegram.
+  const now = new Date().toISOString();
+  const { data: cleaning, error: cleanErr } = await admin
+    .from("cleanings")
+    .insert({
+      room_id: room.id,
+      reason: evaluation.reason,
+      notified_at: now,
+    })
+    .select("id")
+    .single();
+  if (cleanErr || !cleaning) return;
+
+  // Transisi state ruangan.
   await admin
     .from("rooms")
-    .update({ state: "PERLU_DIBERSIHKAN", state_changed_at: new Date().toISOString() })
+    .update({ state: "PERLU_DIBERSIHKAN", state_changed_at: now })
     .eq("id", room.id);
 
-  // Kirim Telegram ke semua penerima aktif.
   const token = Deno.env.get("TELEGRAM_BOT_TOKEN");
   if (!token) return;
 
@@ -192,12 +205,28 @@ async function evaluateDirtyAndNotify(
     .select("chat_id")
     .eq("active", true);
 
-  const text = `🚽 *${room.name}* perlu dibersihkan\\!\n\nAlasan: ${evaluation.reason}`;
+  const text =
+    `🚽 *${escMd(room.name)}* perlu dibersihkan\\!\n\nAlasan: ${escMd(evaluation.reason ?? "")}`;
+
+  const keyboard = {
+    inline_keyboard: [[
+      { text: "✅ Sudah Dibersihkan", callback_data: `clean:${cleaning.id}` },
+    ]],
+  };
+
+  const notifyLog: Array<{ chat_id: string; message_id: number }> = [];
   for (const r of recipients ?? []) {
     try {
-      await sendTelegramMessage(token, r.chat_id, text);
+      const sent = await sendTelegramMessage(token, r.chat_id, text, keyboard);
+      notifyLog.push(sent);
     } catch (err) {
       console.error(`Gagal kirim Telegram ke ${r.chat_id}:`, err);
     }
   }
+
+  // Simpan notify_log agar telegram-webhook bisa edit pesan nanti.
+  await admin
+    .from("cleanings")
+    .update({ notify_log: notifyLog })
+    .eq("id", cleaning.id);
 }

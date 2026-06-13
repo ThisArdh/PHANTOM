@@ -6,3 +6,9 @@ project_id = "toilet-masjid"
 
 [functions.ingest]
 verify_jwt = false
+
+[functions.telegram-webhook]
+verify_jwt = false
+
+[functions.cron-tick]
+verify_jwt = false

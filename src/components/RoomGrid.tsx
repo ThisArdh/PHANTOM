@@ -76,7 +76,23 @@ function RoomCard({ room }: { room: RoomView }) {
         />
       </div>
 
-      <p className="mt-3 text-xs text-slate-400">
+      {room.lastCleaning?.confirmed_at && (
+        <div className="mt-3 border-t border-slate-100 pt-3">
+          <p className="text-xs text-slate-400">
+            Terakhir bersih: {formatTime(room.lastCleaning.confirmed_at)}
+            {room.lastCleaning.verify_result === "fail" && (
+              <span className="ml-1 text-amber-500">⚠ bau terdeteksi</span>
+            )}
+          </p>
+          {room.lastCleaning.checklist.length > 0 && (
+            <p className="mt-1 text-xs text-slate-500">
+              Dicek: {room.lastCleaning.checklist.join(", ")}
+            </p>
+          )}
+        </div>
+      )}
+
+      <p className="mt-2 text-xs text-slate-400">
         Data terakhir: {formatTime(room.lastSeenAt)}
       </p>
     </div>
@@ -120,6 +136,11 @@ export default function RoomGrid({ initial }: { initial: DashboardData }) {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "rooms" },
+        refetch,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "cleanings" },
         refetch,
       )
       .subscribe((status) => setLive(status === "SUBSCRIBED"));

@@ -46,6 +46,20 @@ export interface ReadingRow {
   pir_count: number | null;
 }
 
+export interface CleaningRow {
+  id: string;
+  room_id: string;
+  triggered_at: string;
+  reason: string | null;
+  notified_at: string | null;
+  reminded_at: string | null;
+  confirmed_at: string | null;
+  confirmed_by_chat_id: number | null;
+  checklist: string[];
+  verify_due_at: string | null;
+  verify_result: "ok" | "fail" | null;
+}
+
 export interface StallCountDbRow {
   id: number;
   reading_id: number;

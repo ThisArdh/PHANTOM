@@ -104,6 +104,61 @@ describe("skenario bersih_palsu — node ruangan", () => {
   });
 });
 
+describe("skenario air_habis — node tandon", () => {
+  it("tank_level_pct < 20 setelah beberapa tick drain cepat", () => {
+    const rng = seededRng(11);
+    let state = createDeviceState("tank_node", []);
+    state = { ...state, tankLevelPct: 50 };
+    let reachedLow = false;
+    for (let i = 0; i < 10; i++) {
+      const tick = nextTick(state, {
+        now: new Date(Date.UTC(2026, 5, 13, 9, 0, i * 10)),
+        rng,
+        scenario: "air_habis",
+      });
+      state = tick.state;
+      if (state.tankLevelPct < 20) reachedLow = true;
+    }
+    expect(reachedLow).toBe(true);
+  });
+});
+
+describe("skenario banjir — node ruangan", () => {
+  it("flood = true di setiap tick", () => {
+    const rng = seededRng(22);
+    let state = createDeviceState("room_node", ["Bilik 1"]);
+    for (let i = 0; i < 5; i++) {
+      const tick = nextTick(state, {
+        now: new Date(Date.UTC(2026, 5, 13, 10, 0, i * 10)),
+        rng,
+        scenario: "banjir",
+      });
+      state = tick.state;
+      expect(tick.payload.metrics.flood).toBe(true);
+      expect(validatePayload(tick.payload).ok).toBe(true);
+    }
+  });
+});
+
+describe("skenario baterai_lemah — node ruangan", () => {
+  it("battery_pct < 20 setelah beberapa tick drain cepat", () => {
+    const rng = seededRng(33);
+    let state = createDeviceState("room_node", ["Bilik 1"]);
+    state = { ...state, batteryPct: 50 };
+    let reachedLow = false;
+    for (let i = 0; i < 10; i++) {
+      const tick = nextTick(state, {
+        now: new Date(Date.UTC(2026, 5, 13, 11, 0, i * 10)),
+        rng,
+        scenario: "baterai_lemah",
+      });
+      state = tick.state;
+      if (state.batteryPct < 20) reachedLow = true;
+    }
+    expect(reachedLow).toBe(true);
+  });
+});
+
 describe("skenario normal — node tandon", () => {
   it("mengirim tank_level_pct tanpa stall_counts", () => {
     const rng = seededRng(7);

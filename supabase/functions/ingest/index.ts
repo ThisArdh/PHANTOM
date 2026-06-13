@@ -9,6 +9,12 @@ import { validatePayload } from "../_shared/contract.ts";
 import { evaluateDirty, type DirtyRules } from "../_shared/rules.ts";
 import { escMd, sendTelegramMessage } from "../_shared/telegram.ts";
 import { shouldSendHeld } from "../_shared/cleaningLogic.ts";
+import {
+  evaluateIncident,
+  isBatteryLow,
+  isFlood,
+  isWaterLow,
+} from "../_shared/incidentLogic.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -140,6 +146,10 @@ Deno.serve(async (req) => {
     );
   }
 
+  if (!duplicate) {
+    await handleIncidents(device, payload);
+  }
+
   return json({ ok: true, duplicate });
 });
 
@@ -247,4 +257,117 @@ async function sendNotification(
   }
 
   await admin.from("cleanings").update({ notify_log: notifyLog }).eq("id", cleaningId);
+}
+
+// ── Deteksi & pengelolaan insiden ────────────────────────────────────────────
+
+async function handleIncidents(
+  device: { id: string; room_id: string | null; kind: string; name: string },
+  payload: { metrics: { battery_pct?: number; flood?: boolean; tank_level_pct?: number } },
+) {
+  const { data: settingsRows } = await admin.from("settings").select("key, value");
+  const s: Record<string, string> = {};
+  for (const row of settingsRows ?? []) s[row.key] = row.value;
+
+  const tankLowPct = Number(s.tank_low_pct ?? 20);
+  const batteryLowPct = Number(s.battery_low_pct ?? 20);
+  const token = Deno.env.get("TELEGRAM_BOT_TOKEN");
+
+  const { data: open } = await admin
+    .from("incidents")
+    .select("id, type")
+    .eq("device_id", device.id)
+    .is("resolved_at", null);
+  const openByType = new Map((open ?? []).map((i: { id: string; type: string }) => [i.type, i.id]));
+
+  const nowIso = new Date().toISOString();
+
+  // Tutup insiden offline jika perangkat kembali online (sudah terjangkau oleh ingest ini).
+  if (openByType.has("offline")) {
+    await admin.from("incidents").update({ resolved_at: nowIso }).eq("id", openByType.get("offline"));
+    console.log(`Insiden offline ditutup: ${device.name}`);
+  }
+
+  // Flood (hanya room_node)
+  if (device.kind === "room_node") {
+    const floodOn = isFlood(payload.metrics.flood);
+    const action = evaluateIncident(floodOn, openByType.has("flood"));
+    if (action === "open") {
+      await admin.from("incidents").insert({
+        device_id: device.id,
+        room_id: device.room_id,
+        type: "flood",
+        detail: "Banjir terdeteksi",
+        opened_at: nowIso,
+      });
+      if (token) await notifyIncident(token, "flood", device.name, "Banjir terdeteksi", "all");
+    } else if (action === "close") {
+      await admin.from("incidents").update({ resolved_at: nowIso }).eq("id", openByType.get("flood"));
+    }
+  }
+
+  // Water low (hanya tank_node)
+  if (device.kind === "tank_node") {
+    const waterOn = isWaterLow(payload.metrics.tank_level_pct ?? null, tankLowPct);
+    const action = evaluateIncident(waterOn, openByType.has("water_low"));
+    if (action === "open") {
+      const detail = `Level air: ${payload.metrics.tank_level_pct ?? "?"}%`;
+      await admin.from("incidents").insert({
+        device_id: device.id,
+        type: "water_low",
+        detail,
+        opened_at: nowIso,
+      });
+      if (token) await notifyIncident(token, "water_low", device.name, detail, "all");
+    } else if (action === "close") {
+      await admin.from("incidents").update({ resolved_at: nowIso }).eq("id", openByType.get("water_low"));
+    }
+  }
+
+  // Battery low (semua perangkat)
+  const batteryOn = isBatteryLow(payload.metrics.battery_pct ?? null, batteryLowPct);
+  const battAction = evaluateIncident(batteryOn, openByType.has("battery_low"));
+  if (battAction === "open") {
+    const detail = `Baterai: ${payload.metrics.battery_pct ?? "?"}%`;
+    await admin.from("incidents").insert({
+      device_id: device.id,
+      room_id: device.room_id ?? null,
+      type: "battery_low",
+      detail,
+      opened_at: nowIso,
+    });
+    if (token) await notifyIncident(token, "battery_low", device.name, detail, "all");
+  } else if (battAction === "close") {
+    await admin.from("incidents").update({ resolved_at: nowIso }).eq("id", openByType.get("battery_low"));
+  }
+}
+
+async function notifyIncident(
+  token: string,
+  type: string,
+  deviceName: string,
+  detail: string,
+  audience: "all" | "pengurus",
+) {
+  const ICONS: Record<string, string> = {
+    flood: "🚨",
+    water_low: "🪣",
+    battery_low: "🔋",
+    offline: "📡",
+  };
+  const icon = ICONS[type] ?? "⚠️";
+
+  let query = admin.from("recipients").select("chat_id").eq("active", true);
+  if (audience === "pengurus") query = query.eq("role", "pengurus");
+
+  const { data: recipients } = await query;
+  const text = `${icon} *${escMd(deviceName)}* — ${escMd(detail)}`;
+
+  for (const r of recipients ?? []) {
+    try {
+      await sendTelegramMessage(token, r.chat_id, text, undefined);
+    } catch (err) {
+      console.error(`Gagal kirim insiden ke ${r.chat_id}:`, err);
+    }
+  }
 }

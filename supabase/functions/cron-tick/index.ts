@@ -4,6 +4,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { needsReminder, needsVerification, shouldSendHeld } from "../_shared/cleaningLogic.ts";
 import { escMd, sendTelegramMessage } from "../_shared/telegram.ts";
+import { evaluateIncident, isDeviceOffline } from "../_shared/incidentLogic.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -32,6 +33,7 @@ Deno.serve(async (req) => {
     runReminders(now),
     runVerifications(now),
     runHeldNotifications(now),
+    runOfflineDetection(now),
   ]);
 
   const errors = results
@@ -264,6 +266,62 @@ async function runVerifications(nowMs: number) {
           }
         }
       }
+    }
+  }
+}
+
+// ── Deteksi node offline ───────────────────────────────────────────────────────
+
+async function runOfflineDetection(nowMs: number) {
+  const s = await getSettings();
+  const offlineMinutes = Number(s.offline_minutes ?? 15);
+  const token = await getToken();
+
+  const { data: devices } = await admin
+    .from("devices")
+    .select("id, name, kind, last_seen_at, room_id")
+    .eq("active", true);
+
+  for (const device of devices ?? []) {
+    const offline = isDeviceOffline(device.last_seen_at, nowMs, offlineMinutes);
+
+    const { data: open } = await admin
+      .from("incidents")
+      .select("id")
+      .eq("device_id", device.id)
+      .eq("type", "offline")
+      .is("resolved_at", null)
+      .maybeSingle();
+
+    const action = evaluateIncident(offline, !!open);
+
+    if (action === "open") {
+      await admin.from("incidents").insert({
+        device_id: device.id,
+        room_id: device.room_id ?? null,
+        type: "offline",
+        detail: `Tidak melapor sejak ${device.last_seen_at ?? "belum pernah"}`,
+        opened_at: new Date(nowMs).toISOString(),
+      });
+      if (token) {
+        const { data: recipients } = await admin
+          .from("recipients")
+          .select("chat_id")
+          .eq("active", true)
+          .eq("role", "pengurus");
+        const text = `📡 *${escMd(device.name)}* — tidak melapor selama lebih dari ${offlineMinutes} menit\\.`;
+        for (const r of recipients ?? []) {
+          try {
+            await sendTelegramMessage(token, r.chat_id, text, undefined);
+          } catch (err) {
+            console.error("Gagal kirim offline notif:", err);
+          }
+        }
+      }
+    } else if (action === "close") {
+      await admin.from("incidents").update({
+        resolved_at: new Date(nowMs).toISOString(),
+      }).eq("id", open!.id);
     }
   }
 }

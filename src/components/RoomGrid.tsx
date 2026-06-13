@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -181,6 +182,12 @@ export default function RoomGrid({ initial }: { initial: DashboardData }) {
             />
             {live ? "Live" : "Menghubungkan…"}
           </span>
+          <Link
+            href="/dashboard/devices"
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+          >
+            Perangkat
+          </Link>
           <button
             onClick={handleLogout}
             className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"

@@ -60,6 +60,17 @@ export interface CleaningRow {
   verify_result: "ok" | "fail" | null;
 }
 
+export interface IncidentRow {
+  id: string;
+  device_id: string | null;
+  room_id: string | null;
+  type: "water_low" | "flood" | "battery_low" | "offline" | "jamaah_report";
+  detail: string | null;
+  opened_at: string;
+  resolved_at: string | null;
+  notified_at: string | null;
+}
+
 export interface StallCountDbRow {
   id: number;
   reading_id: number;

@@ -5,7 +5,14 @@
 
 import type { IngestPayload } from "../supabase/functions/_shared/contract";
 
-export type ScenarioName = "normal" | "bau_tinggi" | "bersih_palsu" | "jumat_ramai";
+export type ScenarioName =
+  | "normal"
+  | "bau_tinggi"
+  | "bersih_palsu"
+  | "jumat_ramai"
+  | "air_habis"
+  | "banjir"
+  | "baterai_lemah";
 
 export type DeviceKind = "room_node" | "tank_node";
 
@@ -68,7 +75,7 @@ export function nextTick(
       newUsage += visits;
     }
 
-    // VOC: bau_tinggi/bersih_palsu/jumat_ramai paksa range tinggi
+    // VOC: bau_tinggi/bersih_palsu/jumat_ramai/banjir paksa range tinggi
     if (
       opts.scenario === "bau_tinggi" ||
       opts.scenario === "bersih_palsu" ||
@@ -80,6 +87,11 @@ export function nextTick(
       next.vocIndex = clamp(state.vocIndex + drift + newUsage * 2, 60, 200);
     }
 
+    // baterai_lemah: baterai habis cepat ke < 20%
+    if (opts.scenario === "baterai_lemah") {
+      next.batteryPct = clamp(state.batteryPct - rng() * 15, 0, 100);
+    }
+
     const payload: IngestPayload = {
       seq: next.seq,
       sampled_at: opts.now.toISOString(),
@@ -88,7 +100,8 @@ export function nextTick(
         temp_c: Math.round((27 + rng() * 4) * 10) / 10,
         rh_pct: Math.round((70 + rng() * 15) * 10) / 10,
         battery_pct: Math.round(next.batteryPct * 10) / 10,
-        flood: false,
+        // banjir: flood = true
+        flood: opts.scenario === "banjir" ? true : false,
       },
       // jumat_ramai: PIR tinggi di awal (seq 0-4), lalu sepi — mensimulasi habis sholat
       pir_count:
@@ -105,9 +118,13 @@ export function nextTick(
   }
 
   // tank_node: level air turun pelan, sesekali naik (diisi ulang)
-  const refill = rng() < 0.02;
+  // air_habis: level turun cepat ke bawah 20%
+  const isAirHabis = opts.scenario === "air_habis";
+  const refill = !isAirHabis && rng() < 0.02;
   next.tankLevelPct = refill
     ? 95
+    : isAirHabis
+    ? clamp(state.tankLevelPct - rng() * 10, 0, 100)
     : clamp(state.tankLevelPct - rng() * 0.8, 0, 100);
 
   const payload: IngestPayload = {

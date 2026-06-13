@@ -2,7 +2,7 @@
 // Tugas: (1) kirim pengingat notifikasi yang belum direspons, (2) verifikasi VOC pasca-bersih.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { needsReminder, needsVerification } from "../_shared/cleaningLogic.ts";
+import { needsReminder, needsVerification, shouldSendHeld } from "../_shared/cleaningLogic.ts";
 import { escMd, sendTelegramMessage } from "../_shared/telegram.ts";
 
 const admin = createClient(
@@ -31,6 +31,7 @@ Deno.serve(async (req) => {
   const results = await Promise.allSettled([
     runReminders(now),
     runVerifications(now),
+    runHeldNotifications(now),
   ]);
 
   const errors = results
@@ -49,6 +50,85 @@ async function getSettings(): Promise<Record<string, string>> {
 
 async function getToken(): Promise<string | null> {
   return Deno.env.get("TELEGRAM_BOT_TOKEN") ?? null;
+}
+
+// ── Gerbang okupansi — kirim notif yang tertahan ──────────────────────────────
+
+async function runHeldNotifications(nowMs: number) {
+  const s = await getSettings();
+  const maxHoldMinutes = Number(s.max_hold_minutes ?? 60);
+  const token = await getToken();
+  if (!token) return;
+
+  // Cari cleaning yang masih ditahan (held_since ada, notified_at kosong).
+  const { data: held } = await admin
+    .from("cleanings")
+    .select("id, room_id, held_since, reason, rooms(id, name)")
+    .is("notified_at", null)
+    .not("held_since", "is", null)
+    .is("confirmed_at", null);
+
+  for (const c of held ?? []) {
+    // Ambil pir_count terbaru dari reading terakhir ruangan ini.
+    const room = c.rooms as { id: string; name: string } | null;
+    if (!room) continue;
+
+    const { data: device } = await admin
+      .from("devices")
+      .select("id")
+      .eq("room_id", room.id)
+      .eq("kind", "room_node")
+      .maybeSingle();
+
+    let latestPir: number | null = null;
+    if (device) {
+      const { data: reading } = await admin
+        .from("readings")
+        .select("pir_count")
+        .eq("device_id", device.id)
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      latestPir = reading?.pir_count ?? null;
+    }
+
+    const gate = shouldSendHeld({
+      heldSince: c.held_since,
+      pirCount: latestPir,
+      nowMs,
+      maxHoldMinutes,
+    });
+
+    if (!gate.send) continue;
+
+    console.log(`Kirim notif tertahan (${gate.reason}): ${room.name}`);
+
+    // Kirim notifikasi.
+    const { data: recipients } = await admin
+      .from("recipients").select("chat_id").eq("active", true);
+
+    const text = `🚽 *${escMd(room.name)}* perlu dibersihkan\\!${gate.reason === "timeout" ? " \\(notifikasi terlambat — ruangan tadi ramai\\)" : ""}\n\nAlasan: ${escMd(c.reason ?? "")}`;
+    const keyboard = {
+      inline_keyboard: [[
+        { text: "✅ Sudah Dibersihkan", callback_data: `clean:${c.id}` },
+      ]],
+    };
+
+    const notifyLog: Array<{ chat_id: string; message_id: number }> = [];
+    for (const r of recipients ?? []) {
+      try {
+        const sent = await sendTelegramMessage(token, r.chat_id, text, keyboard);
+        notifyLog.push(sent);
+      } catch (err) {
+        console.error("Gagal kirim held notif:", err);
+      }
+    }
+
+    await admin.from("cleanings").update({
+      notified_at: new Date(nowMs).toISOString(),
+      notify_log: notifyLog,
+    }).eq("id", c.id);
+  }
 }
 
 // ── Pengingat ──────────────────────────────────────────────────────────────────

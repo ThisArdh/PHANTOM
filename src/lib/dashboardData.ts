@@ -24,6 +24,7 @@ export interface RoomView {
   batteryPct: number | null;
   lastSeenAt: string | null;
   lastCleaning: Pick<CleaningRow, "confirmed_at" | "checklist" | "verify_result"> | null;
+  heldSince: string | null;
 }
 
 export interface TankView {
@@ -41,7 +42,7 @@ export interface DashboardData {
 export async function fetchDashboardData(
   supabase: SupabaseClient,
 ): Promise<DashboardData> {
-  const [roomsRes, stallsRes, devicesRes, readingsRes, countsRes, cleaningsRes] =
+  const [roomsRes, stallsRes, devicesRes, readingsRes, countsRes, cleaningsRes, heldRes] =
     await Promise.all([
       supabase.from("rooms").select("*").order("name"),
       supabase.from("stalls").select("id, room_id, label"),
@@ -58,10 +59,16 @@ export async function fetchDashboardData(
         .limit(300),
       supabase
         .from("cleanings")
-        .select("room_id, confirmed_at, checklist, verify_result")
+        .select("room_id, confirmed_at, checklist, verify_result, held_since")
         .not("confirmed_at", "is", null)
         .order("confirmed_at", { ascending: false })
         .limit(20),
+      supabase
+        .from("cleanings")
+        .select("room_id, held_since")
+        .is("notified_at", null)
+        .not("held_since", "is", null)
+        .is("confirmed_at", null),
     ]);
 
   const rooms = (roomsRes.data ?? []) as RoomRow[];
@@ -80,6 +87,10 @@ export async function fetchDashboardData(
   // Ambil cleaning terakhir per room (sudah diurutkan desc, jadi ambil first match).
   const lastCleaningByRoom = new Map(
     cleanings.map((c) => [c.room_id, c] as const).reverse(),
+  );
+  const heldByRoom = new Map(
+    ((heldRes.data ?? []) as { room_id: string; held_since: string }[])
+      .map((c) => [c.room_id, c.held_since] as const),
   );
 
   const roomViews: RoomView[] = rooms.map((room) => {
@@ -111,6 +122,7 @@ export async function fetchDashboardData(
       lastCleaning: lc
         ? { confirmed_at: lc.confirmed_at, checklist: lc.checklist, verify_result: lc.verify_result }
         : null,
+      heldSince: heldByRoom.get(room.id) ?? null,
     };
   });
 

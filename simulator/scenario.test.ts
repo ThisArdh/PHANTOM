@@ -67,6 +67,27 @@ describe("skenario bau_tinggi — node ruangan", () => {
   });
 });
 
+describe("skenario jumat_ramai — node ruangan", () => {
+  it("seq 0-4: VOC tinggi + pir_count > 0; seq >= 5: pir_count = 0", () => {
+    const rng = seededRng(55);
+    let state = createDeviceState("room_node", ["Bilik 1"]);
+    for (let i = 0; i < 10; i++) {
+      const tick = nextTick(state, {
+        now: new Date(Date.UTC(2026, 5, 13, 11, 30, i * 10)),
+        rng,
+        scenario: "jumat_ramai",
+      });
+      state = tick.state;
+      expect(tick.payload.metrics.voc_index).toBeGreaterThan(150);
+      if (i < 5) {
+        expect(tick.payload.pir_count).toBeGreaterThan(0);
+      } else {
+        expect(tick.payload.pir_count).toBe(0);
+      }
+    }
+  });
+});
+
 describe("skenario bersih_palsu — node ruangan", () => {
   it("VOC tetap > 150 bahkan setelah konfirmasi bersih (simulasi pembersihan palsu)", () => {
     const rng = seededRng(77);

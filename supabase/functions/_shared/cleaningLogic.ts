@@ -19,6 +19,20 @@ export function parseCallback(data: string): ParsedCallback {
   return { type: "unknown" };
 }
 
+export function shouldSendHeld(params: {
+  heldSince: string;
+  pirCount: number | null;
+  nowMs: number;
+  maxHoldMinutes: number;
+}): { send: boolean; reason: "empty" | "timeout" | "still_busy" } {
+  const { heldSince, pirCount, nowMs, maxHoldMinutes } = params;
+  const isBusy = pirCount !== null && pirCount > 0;
+  if (!isBusy) return { send: true, reason: "empty" };
+  const heldMinutes = (nowMs - new Date(heldSince).getTime()) / 60_000;
+  if (heldMinutes >= maxHoldMinutes) return { send: true, reason: "timeout" };
+  return { send: false, reason: "still_busy" };
+}
+
 export function needsReminder(
   notifiedAt: string | null,
   remindedAt: string | null,

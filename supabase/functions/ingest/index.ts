@@ -8,6 +8,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { validatePayload } from "../_shared/contract.ts";
 import { evaluateDirty, type DirtyRules } from "../_shared/rules.ts";
 import { escMd, sendTelegramMessage } from "../_shared/telegram.ts";
+import { shouldSendHeld } from "../_shared/cleaningLogic.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -135,6 +136,7 @@ Deno.serve(async (req) => {
       device.room_id,
       payload.metrics.voc_index ?? null,
       payload.stall_counts,
+      payload.pir_count ?? null,
     );
   }
 
@@ -145,6 +147,7 @@ async function evaluateDirtyAndNotify(
   roomId: string,
   vocIndex: number | null,
   stallCounts: { stall_label: string; cumulative_count: number }[] | undefined,
+  pirCount: number | null,
 ) {
   const { data: room } = await admin
     .from("rooms")
@@ -163,6 +166,8 @@ async function evaluateDirtyAndNotify(
     usageThreshold: Number(s.usage_dirty_threshold ?? 15),
     timeHours: Number(s.time_dirty_hours ?? 5),
   };
+  const pirBusyThreshold = Number(s.pir_busy_threshold ?? 0);
+  const maxHoldMinutes = Number(s.max_hold_minutes ?? 60);
 
   const currentUsage = (stallCounts ?? []).reduce(
     (sum, sc) => sum + sc.cumulative_count,
@@ -178,39 +183,56 @@ async function evaluateDirtyAndNotify(
   const evaluation = evaluateDirty({ vocIndex, usageSinceClean, hoursSinceClean, rules });
   if (!evaluation.dirty) return;
 
-  // Buat cleaning record dulu — ID-nya masuk ke callback tombol Telegram.
-  const now = new Date().toISOString();
-  const { data: cleaning, error: cleanErr } = await admin
-    .from("cleanings")
-    .insert({
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const isBusy = pirCount !== null && pirCount > pirBusyThreshold;
+
+  if (isBusy) {
+    // Ruangan ramai — tahan notifikasi, catat held_since.
+    await admin.from("cleanings").insert({
       room_id: room.id,
       reason: evaluation.reason,
-      notified_at: now,
-    })
+      held_since: nowIso,
+      // notified_at sengaja null — cron-tick akan isi saat sepi
+    });
+    await admin.from("rooms")
+      .update({ state: "PERLU_DIBERSIHKAN", state_changed_at: nowIso })
+      .eq("id", room.id);
+    console.log(`Notif ditahan (ramai, pir=${pirCount}): ${room.name}`);
+    return;
+  }
+
+  // Ruangan kosong — buat cleaning record + kirim notif langsung.
+  const { data: cleaning, error: cleanErr } = await admin
+    .from("cleanings")
+    .insert({ room_id: room.id, reason: evaluation.reason, notified_at: nowIso })
     .select("id")
     .single();
   if (cleanErr || !cleaning) return;
 
-  // Transisi state ruangan.
-  await admin
-    .from("rooms")
-    .update({ state: "PERLU_DIBERSIHKAN", state_changed_at: now })
+  await admin.from("rooms")
+    .update({ state: "PERLU_DIBERSIHKAN", state_changed_at: nowIso })
     .eq("id", room.id);
 
   const token = Deno.env.get("TELEGRAM_BOT_TOKEN");
   if (!token) return;
 
+  await sendNotification(token, cleaning.id, room.name, evaluation.reason ?? "");
+}
+
+async function sendNotification(
+  token: string,
+  cleaningId: string,
+  roomName: string,
+  reason: string,
+) {
   const { data: recipients } = await admin
-    .from("recipients")
-    .select("chat_id")
-    .eq("active", true);
+    .from("recipients").select("chat_id").eq("active", true);
 
-  const text =
-    `🚽 *${escMd(room.name)}* perlu dibersihkan\\!\n\nAlasan: ${escMd(evaluation.reason ?? "")}`;
-
+  const text = `🚽 *${escMd(roomName)}* perlu dibersihkan\\!\n\nAlasan: ${escMd(reason)}`;
   const keyboard = {
     inline_keyboard: [[
-      { text: "✅ Sudah Dibersihkan", callback_data: `clean:${cleaning.id}` },
+      { text: "✅ Sudah Dibersihkan", callback_data: `clean:${cleaningId}` },
     ]],
   };
 
@@ -224,9 +246,5 @@ async function evaluateDirtyAndNotify(
     }
   }
 
-  // Simpan notify_log agar telegram-webhook bisa edit pesan nanti.
-  await admin
-    .from("cleanings")
-    .update({ notify_log: notifyLog })
-    .eq("id", cleaning.id);
+  await admin.from("cleanings").update({ notify_log: notifyLog }).eq("id", cleaningId);
 }

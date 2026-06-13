@@ -5,7 +5,7 @@
 
 import type { IngestPayload } from "../supabase/functions/_shared/contract";
 
-export type ScenarioName = "normal" | "bau_tinggi" | "bersih_palsu";
+export type ScenarioName = "normal" | "bau_tinggi" | "bersih_palsu" | "jumat_ramai";
 
 export type DeviceKind = "room_node" | "tank_node";
 
@@ -68,8 +68,12 @@ export function nextTick(
       newUsage += visits;
     }
 
-    // VOC: bau_tinggi & bersih_palsu paksa range tinggi (bersih_palsu = bau tak turun setelah "bersih")
-    if (opts.scenario === "bau_tinggi" || opts.scenario === "bersih_palsu") {
+    // VOC: bau_tinggi/bersih_palsu/jumat_ramai paksa range tinggi
+    if (
+      opts.scenario === "bau_tinggi" ||
+      opts.scenario === "bersih_palsu" ||
+      opts.scenario === "jumat_ramai"
+    ) {
       next.vocIndex = clamp(180 + (rng() - 0.5) * 30, 155, 210);
     } else {
       const drift = (rng() - 0.5) * 8;
@@ -86,7 +90,13 @@ export function nextTick(
         battery_pct: Math.round(next.batteryPct * 10) / 10,
         flood: false,
       },
-      pir_count: newUsage + (rng() < 0.3 ? 1 : 0),
+      // jumat_ramai: PIR tinggi di awal (seq 0-4), lalu sepi — mensimulasi habis sholat
+      pir_count:
+        opts.scenario === "jumat_ramai"
+          ? next.seq < 5
+            ? Math.floor(rng() * 5) + 3   // 3-7 trigger saat ramai
+            : 0                             // sepi setelah seq 5
+          : newUsage + (rng() < 0.3 ? 1 : 0),
       stall_counts: Object.entries(next.stallCounts).map(
         ([stall_label, cumulative_count]) => ({ stall_label, cumulative_count }),
       ),

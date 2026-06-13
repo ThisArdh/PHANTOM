@@ -49,11 +49,18 @@ function RoomCard({ room }: { room: RoomView }) {
     <div className="rounded-2xl bg-white p-5 shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <h2 className="text-lg font-bold">{room.name}</h2>
-        <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${STATE_STYLE[room.state]}`}
-        >
-          {STATE_LABEL[room.state]}
-        </span>
+        <div className="flex flex-col items-end gap-1">
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${STATE_STYLE[room.state]}`}
+          >
+            {STATE_LABEL[room.state]}
+          </span>
+          {room.heldSince && (
+            <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-medium text-orange-600">
+              Ditahan · ramai
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2">

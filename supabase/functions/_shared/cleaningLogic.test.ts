@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { needsReminder, needsVerification, parseCallback } from "./cleaningLogic";
+import { needsReminder, needsVerification, parseCallback, shouldSendHeld } from "./cleaningLogic";
 
 const T = (isoOffset: string) =>
   new Date(`2026-06-13T10:00:00Z`).getTime() +
@@ -53,6 +53,32 @@ describe("needsReminder", () => {
 
   it("notifiedAt null → tidak perlu", () => {
     expect(needsReminder(null, null, NOW, 30)).toBe(false);
+  });
+});
+
+describe("shouldSendHeld — gerbang okupansi", () => {
+  const NOW = new Date("2026-06-13T10:00:00Z").getTime();
+  const HELD_30 = new Date(NOW - 30 * 60_000).toISOString();
+  const HELD_61 = new Date(NOW - 61 * 60_000).toISOString();
+
+  it("pir_count = 0 → kirim (ruangan kosong)", () => {
+    const r = shouldSendHeld({ heldSince: HELD_30, pirCount: 0, nowMs: NOW, maxHoldMinutes: 60 });
+    expect(r).toEqual({ send: true, reason: "empty" });
+  });
+
+  it("pir_count null → dianggap kosong → kirim", () => {
+    const r = shouldSendHeld({ heldSince: HELD_30, pirCount: null, nowMs: NOW, maxHoldMinutes: 60 });
+    expect(r).toEqual({ send: true, reason: "empty" });
+  });
+
+  it("masih ramai + belum timeout → tahan", () => {
+    const r = shouldSendHeld({ heldSince: HELD_30, pirCount: 3, nowMs: NOW, maxHoldMinutes: 60 });
+    expect(r).toEqual({ send: false, reason: "still_busy" });
+  });
+
+  it("masih ramai tapi sudah timeout → paksa kirim", () => {
+    const r = shouldSendHeld({ heldSince: HELD_61, pirCount: 3, nowMs: NOW, maxHoldMinutes: 60 });
+    expect(r).toEqual({ send: true, reason: "timeout" });
   });
 });
 

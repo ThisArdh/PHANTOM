@@ -12,7 +12,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { PrayerTimeEntry, RoomDetailData, Range } from "@/lib/roomDetailData";
+import { useState } from "react";
+import type { PrayerTimeEntry, RoomDetailData, Range, CalibrationSuggestion } from "@/lib/roomDetailData";
 
 const RANGE_OPTIONS: { label: string; value: Range }[] = [
   { label: "24 Jam", value: "24h" },
@@ -117,9 +118,146 @@ function SimpleChart({
   );
 }
 
+function CalibrationPanel({ roomId, calibrationUntil, suggestion }: {
+  roomId: string;
+  calibrationUntil: string | null;
+  suggestion: CalibrationSuggestion | null;
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [days, setDays] = useState(14);
+  const [applied, setApplied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const isActive = calibrationUntil ? new Date(calibrationUntil) > new Date() : false;
+
+  async function handleStart() {
+    setBusy(true); setError(null);
+    const res = await fetch(`/api/rooms/${roomId}/calibration`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ days }),
+    });
+    setBusy(false);
+    if (!res.ok) { setError("Gagal memulai kalibrasi."); return; }
+    router.refresh();
+  }
+
+  async function handleStop() {
+    if (!confirm("Akhiri kalibrasi sekarang?")) return;
+    setBusy(true); setError(null);
+    const res = await fetch(`/api/rooms/${roomId}/calibration`, { method: "DELETE" });
+    setBusy(false);
+    if (!res.ok) { setError("Gagal mengakhiri kalibrasi."); return; }
+    router.refresh();
+  }
+
+  async function handleApply() {
+    if (!suggestion) return;
+    setBusy(true); setError(null);
+    const res = await fetch(`/api/rooms/${roomId}/apply-thresholds`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        vocThreshold: suggestion.suggestedVocThreshold,
+        usageThreshold: suggestion.suggestedUsageThreshold,
+      }),
+    });
+    setBusy(false);
+    if (!res.ok) { setError("Gagal menerapkan ambang."); return; }
+    setApplied(true);
+  }
+
+  return (
+    <section className="mt-6 rounded-xl border border-violet-200 bg-violet-50 p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-violet-800">Mode Kalibrasi</h2>
+        {isActive && (
+          <span className="rounded-full bg-violet-200 px-2 py-0.5 text-[10px] font-medium text-violet-700">
+            Aktif s.d. {new Date(calibrationUntil!).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
+          </span>
+        )}
+      </div>
+
+      {isActive ? (
+        <div className="space-y-2">
+          <p className="text-xs text-violet-700">
+            Notifikasi kotor dinonaktifkan. Data VOC dan pemakaian terus dikumpulkan untuk analisis.
+          </p>
+          <button
+            onClick={handleStop}
+            disabled={busy}
+            className="rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-800 disabled:opacity-50"
+          >
+            Akhiri Kalibrasi
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {!calibrationUntil && (
+            <p className="text-xs text-violet-700">
+              Aktifkan mode kalibrasi untuk mengumpulkan data dasar tanpa notifikasi kotor.
+            </p>
+          )}
+          {!calibrationUntil && (
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-violet-700">Durasi:</label>
+              <select
+                value={days}
+                onChange={(e) => setDays(Number(e.target.value))}
+                className="rounded border border-violet-300 bg-white px-2 py-1 text-xs"
+              >
+                {[7, 14, 21, 30].map(d => <option key={d} value={d}>{d} hari</option>)}
+              </select>
+              <button
+                onClick={handleStart}
+                disabled={busy}
+                className="rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-800 disabled:opacity-50"
+              >
+                Mulai Kalibrasi
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {suggestion && (
+        <div className="mt-3 border-t border-violet-200 pt-3">
+          <p className="mb-2 text-xs font-medium text-violet-800">
+            Usulan Ambang ({suggestion.sampleDays} hari data)
+          </p>
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded-lg bg-white p-2">
+              <div className="text-[10px] text-slate-400 uppercase">VOC Kotor (P90)</div>
+              <div className="font-semibold text-slate-700">{suggestion.suggestedVocThreshold}</div>
+            </div>
+            <div className="rounded-lg bg-white p-2">
+              <div className="text-[10px] text-slate-400 uppercase">Pemakaian (P75)</div>
+              <div className="font-semibold text-slate-700">{suggestion.suggestedUsageThreshold} kali</div>
+            </div>
+          </div>
+          {applied ? (
+            <p className="mt-2 text-xs text-emerald-600">Ambang berhasil diterapkan ke settings.</p>
+          ) : (
+            <button
+              onClick={handleApply}
+              disabled={busy}
+              className="mt-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+            >
+              Terapkan ke Settings
+            </button>
+          )}
+        </div>
+      )}
+
+      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+    </section>
+  );
+}
+
 export default function RoomDetail({ data }: { data: RoomDetailData }) {
   const router = useRouter();
-  const { room, chartPoints, cleanings, openIncidents, range, prayerTimes } = data;
+  const { room, chartPoints, cleanings, openIncidents, range, prayerTimes, calibrationSuggestion } = data;
 
   return (
     <main className="mx-auto max-w-4xl p-4 sm:p-6">
@@ -190,6 +328,12 @@ export default function RoomDetail({ data }: { data: RoomDetailData }) {
           )}
         </>
       )}
+
+      <CalibrationPanel
+        roomId={room.id}
+        calibrationUntil={room.calibration_until}
+        suggestion={calibrationSuggestion}
+      />
 
       <section className="mt-6">
         <h2 className="mb-3 text-base font-semibold">Riwayat Pembersihan</h2>

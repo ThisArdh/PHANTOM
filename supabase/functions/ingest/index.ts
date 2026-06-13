@@ -16,6 +16,7 @@ import {
   isFlood,
   isWaterLow,
 } from "../_shared/incidentLogic.ts";
+import { isInCalibration } from "../_shared/calibrationLogic.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -162,11 +163,17 @@ async function evaluateDirtyAndNotify(
 ) {
   const { data: room } = await admin
     .from("rooms")
-    .select("id, name, state, state_changed_at, usage_baseline")
+    .select("id, name, state, state_changed_at, usage_baseline, calibration_until")
     .eq("id", roomId)
     .maybeSingle();
 
   if (!room || room.state !== "BERSIH") return;
+
+  // Dalam mode kalibrasi: kumpulkan data diam, jangan kirim notif kotor.
+  if (isInCalibration(room.calibration_until, Date.now())) {
+    console.log(`Kalibrasi aktif — notif kotor dilewati: ${room.name}`);
+    return;
+  }
 
   const { data: settingsRows } = await admin.from("settings").select("key, value");
   const s: Record<string, string> = {};

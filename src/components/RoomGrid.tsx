@@ -58,6 +58,11 @@ function RoomCard({ room }: { room: RoomView }) {
           >
             {STATE_LABEL[room.state]}
           </span>
+          {room.calibrationUntil && new Date(room.calibrationUntil) > new Date() && (
+            <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-medium text-violet-700">
+              Kalibrasi · s.d. {new Date(room.calibrationUntil).toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit" })}
+            </span>
+          )}
           {room.heldSince && (
             <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-medium text-orange-600">
               Ditahan · ramai

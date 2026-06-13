@@ -1,5 +1,12 @@
-import { createServiceClient } from "@/lib/supabase/service";
+import { createClient } from "@supabase/supabase-js";
 import ReportButton from "./ReportButton";
+
+function createAnonClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  );
+}
 
 const STATE_LABEL: Record<string, string> = {
   BERSIH: "Bersih",
@@ -25,10 +32,10 @@ export default async function PublicRoomPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const supabase = createServiceClient();
+  const supabase = createAnonClient();
   const { data: room } = await supabase
     .from("rooms")
-    .select("id, name, state")
+    .select("id, name, state, calibration_until")
     .eq("slug", slug)
     .maybeSingle();
 
@@ -40,6 +47,8 @@ export default async function PublicRoomPage({
     );
   }
 
+  const inCalibration = room.calibration_until && new Date(room.calibration_until) > new Date();
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6">
       <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-md">
@@ -49,19 +58,27 @@ export default async function PublicRoomPage({
         <h1 className="mb-6 text-center text-2xl font-bold">{room.name}</h1>
 
         <div className="mb-8 flex justify-center">
-          <span
-            className={`rounded-full px-5 py-2 text-sm font-semibold ${
-              STATE_STYLE[room.state] ?? "bg-slate-100 text-slate-600"
-            }`}
-          >
-            {STATE_LABEL[room.state] ?? room.state}
-          </span>
+          {inCalibration ? (
+            <span className="rounded-full bg-violet-100 px-5 py-2 text-sm font-semibold text-violet-700">
+              Dalam Pemeliharaan
+            </span>
+          ) : (
+            <span
+              className={`rounded-full px-5 py-2 text-sm font-semibold ${
+                STATE_STYLE[room.state] ?? "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {STATE_LABEL[room.state] ?? room.state}
+            </span>
+          )}
         </div>
 
-        <ReportButton
-          roomId={room.id}
-          canReport={CAN_REPORT.has(room.state)}
-        />
+        {!inCalibration && (
+          <ReportButton
+            roomId={room.id}
+            canReport={CAN_REPORT.has(room.state)}
+          />
+        )}
       </div>
     </main>
   );

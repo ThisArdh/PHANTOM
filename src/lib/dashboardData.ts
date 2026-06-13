@@ -17,6 +17,7 @@ export interface RoomView {
   name: string;
   slug: string;
   state: RoomRow["state"];
+  calibrationUntil: string | null;
   vocIndex: number | null;
   tempC: number | null;
   rhPct: number | null;
@@ -113,6 +114,7 @@ export async function fetchDashboardData(
       name: room.name,
       slug: room.slug,
       state: room.state,
+      calibrationUntil: room.calibration_until,
       vocIndex: latest?.voc_index ?? null,
       tempC: latest?.temp_c ?? null,
       rhPct: latest?.rh_pct ?? null,

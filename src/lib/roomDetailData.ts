@@ -15,6 +15,14 @@ export interface PrayerTimeEntry {
   time: string; // "HH:MM" waktu lokal
 }
 
+export interface CalibrationSuggestion {
+  suggestedVocThreshold: number;
+  suggestedUsageThreshold: number;
+  vocP90: number | null;
+  usageP75: number | null;
+  sampleDays: number;
+}
+
 export interface RoomDetailData {
   room: RoomRow;
   device: DeviceRow | null;
@@ -23,6 +31,7 @@ export interface RoomDetailData {
   openIncidents: Pick<IncidentRow, "type" | "detail" | "opened_at">[];
   range: Range;
   prayerTimes: PrayerTimeEntry[];
+  calibrationSuggestion: CalibrationSuggestion | null;
 }
 
 function rangeStart(range: Range): string {
@@ -126,6 +135,8 @@ export async function fetchRoomDetail(
       ]
     : [];
 
+  const calibrationSuggestion = await fetchCalibrationSuggestion(supabase, room, device);
+
   return {
     room,
     device,
@@ -134,5 +145,74 @@ export async function fetchRoomDetail(
     openIncidents: (incidentsRes.data ?? []) as Pick<IncidentRow, "type" | "detail" | "opened_at">[],
     range,
     prayerTimes,
+    calibrationSuggestion,
+  };
+}
+
+function computePercentile(values: number[], p: number): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const idx = Math.ceil((p / 100) * sorted.length) - 1;
+  return sorted[Math.max(0, Math.min(idx, sorted.length - 1))];
+}
+
+async function fetchCalibrationSuggestion(
+  supabase: SupabaseClient,
+  room: RoomRow,
+  device: DeviceRow | null,
+): Promise<CalibrationSuggestion | null> {
+  // Hanya tampilkan suggestion jika calibration_until pernah diset (aktif atau baru selesai).
+  if (!room.calibration_until) return null;
+
+  const calibEnd = new Date(room.calibration_until);
+  // Fetch sampai hari ini atau calibration_until (mana yang lebih awal)
+  const endDate = calibEnd < new Date() ? calibEnd : new Date();
+  // Tentukan start date: ambil max 30 hari sebelum end
+  const startDate = new Date(endDate);
+  startDate.setDate(startDate.getDate() - 30);
+  const startStr = startDate.toISOString().slice(0, 10);
+  const endStr = endDate.toISOString().slice(0, 10);
+
+  // Fetch daily_aggregates untuk estimasi usage per hari
+  const { data: aggRows } = await supabase
+    .from("daily_aggregates")
+    .select("avg_voc, max_voc, total_usage")
+    .eq("room_id", room.id)
+    .gte("date", startStr)
+    .lte("date", endStr);
+
+  const rows = aggRows ?? [];
+  if (rows.length === 0 && !device) return null;
+
+  const usagePerDay = rows.map((r) => r.total_usage as number).filter((v) => v > 0);
+  const avgVocPerDay = rows.map((r) => r.avg_voc as number | null).filter((v): v is number => v !== null);
+
+  // Jika tidak ada agregat, coba ambil readings langsung (kalibrasi baru mulai)
+  let vocReadings = avgVocPerDay;
+  if (vocReadings.length === 0 && device) {
+    const { data: recentReadings } = await supabase
+      .from("readings")
+      .select("voc_index")
+      .eq("device_id", device.id)
+      .gte("sampled_at", startDate.toISOString())
+      .lte("sampled_at", endDate.toISOString())
+      .limit(500);
+    vocReadings = (recentReadings ?? [])
+      .map((r) => r.voc_index as number | null)
+      .filter((v): v is number => v !== null);
+  }
+
+  if (vocReadings.length === 0 || usagePerDay.length === 0) return null;
+
+  const vocP90 = computePercentile(vocReadings, 90);
+  const usageP75 = computePercentile(usagePerDay, 75);
+  if (vocP90 === null || usageP75 === null) return null;
+
+  return {
+    suggestedVocThreshold: Math.floor(vocP90),
+    suggestedUsageThreshold: Math.floor(usageP75),
+    vocP90,
+    usageP75,
+    sampleDays: rows.length,
   };
 }

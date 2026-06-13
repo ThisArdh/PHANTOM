@@ -6,6 +6,7 @@ import { needsReminder, needsVerification, shouldSendHeld } from "../_shared/cle
 import { escMd, sendTelegramMessage } from "../_shared/telegram.ts";
 import { evaluateIncident, isDeviceOffline } from "../_shared/incidentLogic.ts";
 import { isPrayerWindow, isFridayReminderDue, parseTimeToMs } from "../_shared/prayerLogic.ts";
+import { isInCalibration } from "../_shared/calibrationLogic.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -90,15 +91,17 @@ async function runHeldNotifications(nowMs: number) {
   // Cari cleaning yang masih ditahan (held_since ada, notified_at kosong).
   const { data: held } = await admin
     .from("cleanings")
-    .select("id, room_id, held_since, reason, rooms(id, name)")
+    .select("id, room_id, held_since, reason, rooms(id, name, calibration_until)")
     .is("notified_at", null)
     .not("held_since", "is", null)
     .is("confirmed_at", null);
 
   for (const c of held ?? []) {
     // Ambil pir_count terbaru dari reading terakhir ruangan ini.
-    const room = c.rooms as { id: string; name: string } | null;
+    const room = c.rooms as { id: string; name: string; calibration_until: string | null } | null;
     if (!room) continue;
+
+    if (isInCalibration(room.calibration_until, nowMs)) continue;
 
     const { data: device } = await admin
       .from("devices")
@@ -170,7 +173,7 @@ async function runReminders(nowMs: number) {
   // Cari cleaning yang belum dikonfirmasi, belum diingatkan, dan sudah lewat batas waktu.
   const { data: pendingCleanings } = await admin
     .from("cleanings")
-    .select("id, room_id, notified_at, reminded_at, notify_log, rooms(name)")
+    .select("id, room_id, notified_at, reminded_at, notify_log, rooms(name, calibration_until)")
     .is("confirmed_at", null)
     .is("reminded_at", null)
     .not("notified_at", "is", null);
@@ -181,7 +184,10 @@ async function runReminders(nowMs: number) {
   for (const c of pendingCleanings ?? []) {
     if (!needsReminder(c.notified_at, c.reminded_at, nowMs, reminderMinutes)) continue;
 
-    const roomName = (c.rooms as { name: string } | null)?.name ?? "Ruangan";
+    const roomData = c.rooms as { name: string; calibration_until: string | null } | null;
+    if (isInCalibration(roomData?.calibration_until ?? null, nowMs)) continue;
+
+    const roomName = roomData?.name ?? "Ruangan";
     const { data: recipients } = await admin
       .from("recipients")
       .select("chat_id")

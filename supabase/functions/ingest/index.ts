@@ -9,6 +9,7 @@ import { validatePayload } from "../_shared/contract.ts";
 import { evaluateDirty, type DirtyRules } from "../_shared/rules.ts";
 import { escMd, sendTelegramMessage } from "../_shared/telegram.ts";
 import { shouldSendHeld } from "../_shared/cleaningLogic.ts";
+import { isPrayerWindow, parseTimeToMs } from "../_shared/prayerLogic.ts";
 import {
   evaluateIncident,
   isBatteryLow,
@@ -197,7 +198,23 @@ async function evaluateDirtyAndNotify(
   const nowIso = now.toISOString();
   const isBusy = pirCount !== null && pirCount > pirBusyThreshold;
 
-  if (isBusy) {
+  // Cek jendela waktu sholat — tahan notif seperti gerbang ramai.
+  const todayStr = now.toISOString().slice(0, 10);
+  const { data: prayerRow } = await admin
+    .from("prayer_times")
+    .select("fajr, dhuhr, asr, maghrib, isha")
+    .eq("date", todayStr)
+    .maybeSingle();
+  const prayerOffset = Number(s.prayer_utc_offset ?? 7);
+  const prayerTimesMs = prayerRow
+    ? [prayerRow.fajr, prayerRow.dhuhr, prayerRow.asr, prayerRow.maghrib, prayerRow.isha]
+        .map((t) => parseTimeToMs(t, todayStr, prayerOffset))
+    : [];
+  const prayerBeforeMs = Number(s.prayer_window_before_minutes ?? 10) * 60_000;
+  const prayerAfterMs = Number(s.prayer_window_after_minutes ?? 20) * 60_000;
+  const inPrayerWindow = isPrayerWindow(prayerTimesMs, now.getTime(), prayerBeforeMs, prayerAfterMs);
+
+  if (isBusy || inPrayerWindow) {
     // Ruangan ramai — tahan notifikasi, catat held_since.
     await admin.from("cleanings").insert({
       room_id: room.id,
@@ -208,7 +225,7 @@ async function evaluateDirtyAndNotify(
     await admin.from("rooms")
       .update({ state: "PERLU_DIBERSIHKAN", state_changed_at: nowIso })
       .eq("id", room.id);
-    console.log(`Notif ditahan (ramai, pir=${pirCount}): ${room.name}`);
+    console.log(`Notif ditahan (${inPrayerWindow ? "jendela sholat" : `ramai, pir=${pirCount}`}): ${room.name}`);
     return;
   }
 

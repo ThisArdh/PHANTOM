@@ -5,6 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { needsReminder, needsVerification, shouldSendHeld } from "../_shared/cleaningLogic.ts";
 import { escMd, sendTelegramMessage } from "../_shared/telegram.ts";
 import { evaluateIncident, isDeviceOffline } from "../_shared/incidentLogic.ts";
+import { isPrayerWindow, isFridayReminderDue, parseTimeToMs } from "../_shared/prayerLogic.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -34,6 +35,7 @@ Deno.serve(async (req) => {
     runVerifications(now),
     runHeldNotifications(now),
     runOfflineDetection(now),
+    runFridayReminder(now),
   ]);
 
   const errors = results
@@ -54,6 +56,24 @@ async function getToken(): Promise<string | null> {
   return Deno.env.get("TELEGRAM_BOT_TOKEN") ?? null;
 }
 
+// ── Helper: jadwal sholat hari ini ────────────────────────────────────────────
+
+async function getPrayerTimesMs(
+  nowMs: number,
+  s: Record<string, string>,
+): Promise<number[]> {
+  const todayStr = new Date(nowMs).toISOString().slice(0, 10);
+  const { data } = await admin
+    .from("prayer_times")
+    .select("fajr, dhuhr, asr, maghrib, isha")
+    .eq("date", todayStr)
+    .maybeSingle();
+  if (!data) return [];
+  const offset = Number(s.prayer_utc_offset ?? 7);
+  return [data.fajr, data.dhuhr, data.asr, data.maghrib, data.isha]
+    .map((t) => parseTimeToMs(t, todayStr, offset));
+}
+
 // ── Gerbang okupansi — kirim notif yang tertahan ──────────────────────────────
 
 async function runHeldNotifications(nowMs: number) {
@@ -61,6 +81,11 @@ async function runHeldNotifications(nowMs: number) {
   const maxHoldMinutes = Number(s.max_hold_minutes ?? 60);
   const token = await getToken();
   if (!token) return;
+
+  const prayerTimesMs = await getPrayerTimesMs(nowMs, s);
+  const prayerBeforeMs = Number(s.prayer_window_before_minutes ?? 10) * 60_000;
+  const prayerAfterMs = Number(s.prayer_window_after_minutes ?? 20) * 60_000;
+  const inPrayerWindow = isPrayerWindow(prayerTimesMs, nowMs, prayerBeforeMs, prayerAfterMs);
 
   // Cari cleaning yang masih ditahan (held_since ada, notified_at kosong).
   const { data: held } = await admin
@@ -93,6 +118,9 @@ async function runHeldNotifications(nowMs: number) {
         .maybeSingle();
       latestPir = reading?.pir_count ?? null;
     }
+
+    // Jendela sholat berlaku seperti gerbang ramai — tahan tanpa batas timeout.
+    if (inPrayerWindow) continue;
 
     const gate = shouldSendHeld({
       heldSince: c.held_since,
@@ -324,4 +352,52 @@ async function runOfflineDetection(nowMs: number) {
       }).eq("id", open!.id);
     }
   }
+}
+
+// ── Reminder pre-Jumat ─────────────────────────────────────────────────────────
+
+async function runFridayReminder(nowMs: number) {
+  const s = await getSettings();
+  const token = await getToken();
+  if (!token) return;
+
+  const prayerTimesMs = await getPrayerTimesMs(nowMs, s);
+  if (prayerTimesMs.length < 2) return; // dhuhr adalah indeks ke-1 (fajr, dhuhr, asr, maghrib, isha)
+
+  const dhuhrMs = prayerTimesMs[1]; // urutan: fajr(0), dhuhr(1), asr(2), maghrib(3), isha(4)
+  const reminderMs = Number(s.prayer_friday_reminder_minutes ?? 45) * 60_000;
+  const windowMs = 5 * 60_000; // window = 1 siklus cron-tick
+
+  const nowDate = new Date(nowMs);
+  const isFriday = nowDate.getUTCDay() === 5;
+
+  if (!isFridayReminderDue(dhuhrMs, nowMs, isFriday, reminderMs, windowMs)) return;
+
+  // Cegah pengiriman ganda dalam hari yang sama.
+  const todayStr = nowDate.toISOString().slice(0, 10);
+  if ((s.friday_reminder_last_date ?? "") === todayStr) return;
+
+  const { data: recipients } = await admin
+    .from("recipients")
+    .select("chat_id")
+    .eq("active", true)
+    .eq("role", "marbot");
+
+  const text =
+    `🕌 *Pengingat Jumat* — Dzuhur sekitar ${new Date(dhuhrMs).toISOString().slice(11, 16)} WIB\\.\n\nMohon pastikan toilet sudah bersih dan air cukup sebelum sholat Jumat\\.`;
+
+  for (const r of recipients ?? []) {
+    try {
+      await sendTelegramMessage(token, r.chat_id, text, undefined);
+    } catch (err) {
+      console.error("Gagal kirim reminder Jumat:", err);
+    }
+  }
+
+  // Catat tanggal terakhir terkirim agar tidak kirim ulang hari ini.
+  await admin
+    .from("settings")
+    .upsert({ key: "friday_reminder_last_date", value: todayStr }, { onConflict: "key" });
+
+  console.log(`Reminder Jumat terkirim untuk ${todayStr}`);
 }

@@ -10,6 +10,11 @@ export interface ChartPoint {
   tank: number | null;
 }
 
+export interface PrayerTimeEntry {
+  name: string;
+  time: string; // "HH:MM" waktu lokal
+}
+
 export interface RoomDetailData {
   room: RoomRow;
   device: DeviceRow | null;
@@ -17,6 +22,7 @@ export interface RoomDetailData {
   cleanings: Pick<CleaningRow, "id" | "triggered_at" | "reason" | "confirmed_at" | "verify_result" | "checklist">[];
   openIncidents: Pick<IncidentRow, "type" | "detail" | "opened_at">[];
   range: Range;
+  prayerTimes: PrayerTimeEntry[];
 }
 
 function rangeStart(range: Range): string {
@@ -48,7 +54,8 @@ export async function fetchRoomDetail(
   if (!room) return null;
   const device = deviceRes.data as DeviceRow | null;
 
-  const [readingsRes, stallsRes, cleaningsRes, incidentsRes] = await Promise.all([
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const [readingsRes, stallsRes, cleaningsRes, incidentsRes, prayerRes] = await Promise.all([
     device
       ? supabase
           .from("readings")
@@ -73,6 +80,11 @@ export async function fetchRoomDetail(
           .eq("device_id", device.id)
           .is("resolved_at", null)
       : Promise.resolve({ data: [] }),
+    supabase
+      .from("prayer_times")
+      .select("fajr, dhuhr, asr, maghrib, isha")
+      .eq("date", todayStr)
+      .maybeSingle(),
   ]);
 
   const allReadings = (readingsRes.data ?? []) as {
@@ -103,6 +115,17 @@ export async function fetchRoomDetail(
     tank: r.tank_level_pct,
   }));
 
+  const pt = prayerRes.data as { fajr: string; dhuhr: string; asr: string; maghrib: string; isha: string } | null;
+  const prayerTimes: PrayerTimeEntry[] = pt
+    ? [
+        { name: "Fajr", time: pt.fajr },
+        { name: "Dzuhur", time: pt.dhuhr },
+        { name: "Asar", time: pt.asr },
+        { name: "Maghrib", time: pt.maghrib },
+        { name: "Isya", time: pt.isha },
+      ]
+    : [];
+
   return {
     room,
     device,
@@ -110,5 +133,6 @@ export async function fetchRoomDetail(
     cleanings: (cleaningsRes.data ?? []) as CleaningRow[],
     openIncidents: (incidentsRes.data ?? []) as Pick<IncidentRow, "type" | "detail" | "opened_at">[],
     range,
+    prayerTimes,
   };
 }

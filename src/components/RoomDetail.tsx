@@ -6,12 +6,13 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import type { RoomDetailData, Range } from "@/lib/roomDetailData";
+import type { PrayerTimeEntry, RoomDetailData, Range } from "@/lib/roomDetailData";
 
 const RANGE_OPTIONS: { label: string; value: Range }[] = [
   { label: "24 Jam", value: "24h" },
@@ -47,6 +48,7 @@ function SimpleChart({
   color,
   range,
   unit = "",
+  prayerTimes = [],
 }: {
   data: RoomDetailData["chartPoints"];
   dataKey: string;
@@ -54,24 +56,53 @@ function SimpleChart({
   color: string;
   range: Range;
   unit?: string;
+  prayerTimes?: PrayerTimeEntry[];
 }) {
-  const points = data.map(p => ({
+  // For 24h range: insert phantom points at prayer times so ReferenceLine can anchor to them
+  const prayerLabels = range === "24h"
+    ? prayerTimes.map(pt => ({ label: pt.time, prayerName: pt.name }))
+    : [];
+
+  const basePoints = data.map(p => ({
     ...p,
     label: formatLabel(p.ts, range),
+    prayerName: undefined as string | undefined,
   }));
+
+  // Merge phantom prayer-time points (null metric values, won't draw a gap with connectNulls)
+  const phantomPoints = prayerLabels.map(pl => ({
+    ts: "",
+    [dataKey]: null,
+    label: pl.label,
+    prayerName: pl.prayerName,
+  }));
+
+  const allPoints = [...basePoints, ...phantomPoints].sort((a, b) =>
+    a.label.localeCompare(b.label),
+  );
+
   return (
     <div className="rounded-xl bg-white p-4 shadow-sm">
       <p className="mb-3 text-sm font-medium text-slate-600">{label}</p>
       <ResponsiveContainer width="100%" height={180}>
-        <LineChart data={points} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+        <LineChart data={allPoints} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
           <XAxis dataKey="label" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
           <YAxis tick={{ fontSize: 10 }} unit={unit} width={40} />
           <Tooltip
             labelStyle={{ fontSize: 11 }}
             contentStyle={{ fontSize: 11 }}
-            formatter={(v) => [`${v}${unit}`, label]}
+            formatter={(v) => v !== null ? [`${v}${unit}`, label] : ["-", label]}
           />
+          {prayerLabels.map(pl => (
+            <ReferenceLine
+              key={pl.prayerName}
+              x={pl.label}
+              stroke="#94a3b8"
+              strokeDasharray="4 2"
+              label={{ value: pl.prayerName, position: "top", fontSize: 9, fill: "#64748b" }}
+            />
+          ))}
           <Line
             type="monotone"
             dataKey={dataKey}
@@ -88,7 +119,7 @@ function SimpleChart({
 
 export default function RoomDetail({ data }: { data: RoomDetailData }) {
   const router = useRouter();
-  const { room, chartPoints, cleanings, openIncidents, range } = data;
+  const { room, chartPoints, cleanings, openIncidents, range, prayerTimes } = data;
 
   return (
     <main className="mx-auto max-w-4xl p-4 sm:p-6">
@@ -138,13 +169,26 @@ export default function RoomDetail({ data }: { data: RoomDetailData }) {
           Belum ada data dalam rentang {range}.
         </p>
       ) : (
-        <div className="grid gap-4">
-          <SimpleChart data={chartPoints} dataKey="voc" label="Indeks Bau (VOC)" color="#ef4444" range={range} />
-          <SimpleChart data={chartPoints} dataKey="usage" label="Total Pemakaian Kumulatif" color="#3b82f6" range={range} unit=" kali" />
-          {chartPoints.some(p => p.tank !== null) && (
-            <SimpleChart data={chartPoints} dataKey="tank" label="Level Air Tandon" color="#10b981" range={range} unit="%" />
+        <>
+          <div className="grid gap-4">
+            <SimpleChart data={chartPoints} dataKey="voc" label="Indeks Bau (VOC)" color="#ef4444" range={range} prayerTimes={prayerTimes} />
+            <SimpleChart data={chartPoints} dataKey="usage" label="Total Pemakaian Kumulatif" color="#3b82f6" range={range} unit=" kali" prayerTimes={prayerTimes} />
+            {chartPoints.some(p => p.tank !== null) && (
+              <SimpleChart data={chartPoints} dataKey="tank" label="Level Air Tandon" color="#10b981" range={range} unit="%" prayerTimes={prayerTimes} />
+            )}
+          </div>
+
+          {prayerTimes.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {prayerTimes.map(pt => (
+                <div key={pt.name} className="flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-500">
+                  <span className="font-medium">{pt.name}</span>
+                  <span>{pt.time}</span>
+                </div>
+              ))}
+            </div>
           )}
-        </div>
+        </>
       )}
 
       <section className="mt-6">

@@ -92,6 +92,49 @@ function RecipientCard({ r }: { r: RecipientRow }) {
   );
 }
 
+function TextSettingRow({ settingKey, label, hint, value }: {
+  settingKey: string;
+  label: string;
+  hint?: string;
+  value: string;
+}) {
+  const [local, setLocal] = useState(value);
+  const [saved, setSaved] = useState(false);
+  const [pending, start] = useTransition();
+
+  async function save() {
+    start(async () => {
+      await upsertSetting(settingKey, local);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    });
+  }
+
+  return (
+    <div className="flex items-center justify-between gap-4 border-b border-slate-50 py-3 last:border-0">
+      <div>
+        <p className="text-sm font-medium">{label}</p>
+        {hint && <p className="text-xs text-slate-400">{hint}</p>}
+      </div>
+      <div className="flex items-center gap-2">
+        <input
+          type="text"
+          value={local}
+          onChange={e => setLocal(e.target.value)}
+          className="w-36 rounded-lg border border-slate-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300"
+        />
+        <button
+          onClick={save}
+          disabled={pending || local === value}
+          className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40"
+        >
+          {saved ? "✓" : "Simpan"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function AddRecipientForm() {
   const [pending, start] = useTransition();
   const [key, setKey] = useState(0);
@@ -168,6 +211,17 @@ export default function SettingsPanel({ data }: { data: SettingsPageData }) {
         {SETTING_DEFS.map(def => (
           <SettingRow key={def.key} def={def} value={data.values[def.key] ?? ""} />
         ))}
+      </section>
+
+      <section className="mb-6 rounded-2xl bg-white p-5 shadow-sm">
+        <h2 className="mb-1 text-base font-semibold">Jadwal Sholat</h2>
+        <p className="mb-3 text-xs text-slate-400">
+          Kota dipakai untuk cache otomatis jadwal harian via Aladhan API.
+          Metode: 11 = MUIS (Asia Tenggara), lihat aladhan.com/prayer-times-api untuk pilihan lain.
+        </p>
+        <TextSettingRow settingKey="prayer_city" label="Kota" hint="Contoh: Jakarta" value={data.values.prayer_city ?? "Jakarta"} />
+        <TextSettingRow settingKey="prayer_country" label="Negara" hint="Contoh: Indonesia" value={data.values.prayer_country ?? "Indonesia"} />
+        <TextSettingRow settingKey="prayer_method" label="Metode" hint="Nomor metode Aladhan" value={data.values.prayer_method ?? "11"} />
       </section>
 
       <section className="mb-6 rounded-2xl bg-white p-5 shadow-sm">

@@ -7,6 +7,7 @@ import { escMd, sendTelegramMessage } from "../_shared/telegram.ts";
 import { evaluateIncident, isDeviceOffline } from "../_shared/incidentLogic.ts";
 import { isPrayerWindow, isFridayReminderDue, parseTimeToMs } from "../_shared/prayerLogic.ts";
 import { isInCalibration } from "../_shared/calibrationLogic.ts";
+import { sendPushToAll } from "../_shared/webPush.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -214,6 +215,8 @@ async function runReminders(nowMs: number) {
       .from("cleanings")
       .update({ reminded_at: new Date(nowMs).toISOString() })
       .eq("id", c.id);
+
+    await sendPushToAll(admin, "⏰ Pembersihan tertunda", `${roomName} belum dikonfirmasi`, "reminder").catch(() => {});
   }
 }
 
@@ -351,6 +354,7 @@ async function runOfflineDetection(nowMs: number) {
             console.error("Gagal kirim offline notif:", err);
           }
         }
+        await sendPushToAll(admin, "📡 Node offline", `${device.name} tidak melapor`, "offline").catch(() => {});
       }
     } else if (action === "close") {
       await admin.from("incidents").update({

@@ -10,6 +10,7 @@ import {
 } from "@/lib/dashboardData";
 import { createClient } from "@/lib/supabase/client";
 import type { RoomState } from "@/types/db";
+import PushSubscribeButton from "./PushSubscribeButton";
 
 const STATE_LABEL: Record<RoomState, string> = {
   BERSIH: "Bersih",
@@ -189,6 +190,7 @@ export default function RoomGrid({ initial }: { initial: DashboardData }) {
             />
             {live ? "Live" : "Menghubungkan…"}
           </span>
+          <PushSubscribeButton />
           <Link
             href="/dashboard/devices"
             className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"

@@ -17,6 +17,7 @@ import {
   isWaterLow,
 } from "../_shared/incidentLogic.ts";
 import { isInCalibration } from "../_shared/calibrationLogic.ts";
+import { sendPushToAll } from "../_shared/webPush.ts";
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -325,6 +326,7 @@ async function handleIncidents(
         opened_at: nowIso,
       });
       if (token) await notifyIncident(token, "flood", device.name, "Banjir terdeteksi", "all");
+      await sendPushToAll(admin, "🚨 Banjir terdeteksi", device.name, "flood").catch(() => {});
     } else if (action === "close") {
       await admin.from("incidents").update({ resolved_at: nowIso }).eq("id", openByType.get("flood"));
     }
@@ -343,6 +345,7 @@ async function handleIncidents(
         opened_at: nowIso,
       });
       if (token) await notifyIncident(token, "water_low", device.name, detail, "all");
+      await sendPushToAll(admin, "🪣 Air hampir habis", `${device.name} — ${detail}`, "water_low").catch(() => {});
     } else if (action === "close") {
       await admin.from("incidents").update({ resolved_at: nowIso }).eq("id", openByType.get("water_low"));
     }

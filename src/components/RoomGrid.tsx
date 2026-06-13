@@ -49,7 +49,9 @@ function RoomCard({ room }: { room: RoomView }) {
   return (
     <div className="rounded-2xl bg-white p-5 shadow-sm">
       <div className="flex items-start justify-between gap-2">
-        <h2 className="text-lg font-bold">{room.name}</h2>
+        <Link href={`/dashboard/rooms/${room.id}`} className="hover:underline">
+          <h2 className="text-lg font-bold">{room.name}</h2>
+        </Link>
         <div className="flex flex-col items-end gap-1">
           <span
             className={`rounded-full px-3 py-1 text-xs font-semibold ${STATE_STYLE[room.state]}`}
@@ -187,6 +189,12 @@ export default function RoomGrid({ initial }: { initial: DashboardData }) {
             className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
           >
             Perangkat
+          </Link>
+          <Link
+            href="/dashboard/settings"
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+          >
+            Pengaturan
           </Link>
           <button
             onClick={handleLogout}

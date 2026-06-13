@@ -99,7 +99,13 @@ export default function RoomDetail({ data }: { data: RoomDetailData }) {
           </Link>
           <h1 className="mt-1 text-2xl font-bold">{room.name}</h1>
         </div>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
+          <Link
+            href={`/dashboard/rooms/${room.id}/qr`}
+            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+          >
+            QR Code
+          </Link>
           {RANGE_OPTIONS.map(opt => (
             <button
               key={opt.value}

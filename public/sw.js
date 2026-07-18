@@ -1,5 +1,5 @@
 self.addEventListener("push", (event) => {
-  let data = { title: "Pantau Toilet Masjid", body: "", tag: "toilet" };
+  let data = { title: "PHANTOM", body: "", tag: "toilet" };
   try { data = Object.assign(data, event.data?.json()); } catch {}
   event.waitUntil(
     self.registration.showNotification(data.title, {

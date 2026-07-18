@@ -53,7 +53,7 @@ export default async function PublicRoomPage({
     <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6">
       <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-md">
         <p className="mb-1 text-center text-xs font-medium uppercase tracking-wider text-slate-400">
-          Pantau Toilet Masjid
+          PHANTOM
         </p>
         <h1 className="mb-6 text-center text-2xl font-bold">{room.name}</h1>
 

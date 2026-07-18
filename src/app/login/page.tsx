@@ -35,8 +35,11 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-sm">
-        <h1 className="text-xl font-bold">Pantau Toilet Masjid</h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <h1 className="text-xl font-bold">PHANTOM</h1>
+        <p className="mt-0.5 text-xs font-medium uppercase tracking-widest text-slate-400">
+          Pantau Higienitas Toilet Masjid
+        </p>
+        <p className="mt-2 text-sm text-slate-500">
           Masuk sebagai pengurus untuk melihat dashboard.
         </p>
 

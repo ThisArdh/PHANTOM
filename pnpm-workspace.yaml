@@ -9,3 +9,4 @@ networkConcurrency: 1
 allowBuilds:
   esbuild: true
   "@tailwindcss/oxide": true
+  sharp: true

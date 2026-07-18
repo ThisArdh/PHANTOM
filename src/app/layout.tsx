@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Pantau Toilet Masjid",
+  title: "PHANTOM",
   description:
-    "Pemantauan kebersihan toilet masjid: bau, pemakaian, air tandon, dan baterai node — real-time.",
+    "PHANTOM — Pantau Higienitas Toilet Masjid: bau, pemakaian, air tandon, dan baterai node secara real-time.",
 };
 
 export default function RootLayout({

@@ -178,9 +178,9 @@ export default function RoomGrid({ initial }: { initial: DashboardData }) {
     <main className="mx-auto max-w-4xl p-4 sm:p-6">
       <header className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Pantau Toilet Masjid</h1>
+          <h1 className="text-2xl font-bold">PHANTOM</h1>
           <p className="text-sm text-slate-500">
-            Status kebersihan ruangan secara real-time
+            Pantau Higienitas Toilet Masjid
           </p>
         </div>
         <div className="flex items-center gap-3">

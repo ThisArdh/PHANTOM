@@ -7,7 +7,7 @@ export default function QrPrint({ url, roomName }: { url: string; roomName: stri
     <main className="flex min-h-screen flex-col items-center justify-center bg-white p-8 print:p-4">
       <div className="flex flex-col items-center gap-6 rounded-2xl border-2 border-dashed border-slate-300 p-10 print:border-slate-400">
         <p className="text-sm font-medium uppercase tracking-widest text-slate-400">
-          Pantau Toilet Masjid
+          PHANTOM
         </p>
         <h1 className="text-center text-3xl font-bold">{roomName}</h1>
 

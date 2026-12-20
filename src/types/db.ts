@@ -14,6 +14,7 @@ export interface RoomRow {
   state: RoomState;
   state_changed_at: string;
   calibration_until: string | null;
+  usage_baseline?: number;
 }
 
 export interface StallRow {

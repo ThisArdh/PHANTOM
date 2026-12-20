@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import Mark from "@/components/Mark";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,7 +24,7 @@ export default function LoginPage() {
     });
 
     if (signInError) {
-      setError("Email atau password salah.");
+      setError("Email atau kata sandi salah. Periksa lalu coba lagi.");
       setLoading(false);
       return;
     }
@@ -33,54 +34,61 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-sm">
-        <h1 className="text-xl font-bold">PHANTOM</h1>
-        <p className="mt-0.5 text-xs font-medium uppercase tracking-widest text-slate-400">
-          Pantau Higienitas Toilet Masjid
-        </p>
-        <p className="mt-2 text-sm text-slate-500">
-          Masuk sebagai pengurus untuk melihat dashboard.
-        </p>
-
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+    <main className="flex min-h-screen items-center justify-center px-4 py-10">
+      <div className="w-full max-w-sm">
+        <div className="flex items-center gap-2.5">
+          <Mark className="h-9 w-9" />
           <div>
-            <label htmlFor="email" className="block text-sm font-medium">
+            <p className="text-lg font-extrabold leading-none tracking-tight">PHANTOM</p>
+            <p className="mt-1 text-sm text-muted">Pantau kebersihan toilet masjid</p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="panel mt-8 space-y-4 p-6">
+          <h1 className="text-xl font-bold">Masuk sebagai pengurus</h1>
+          <div>
+            <label htmlFor="email" className="mb-1 block text-sm font-medium">
               Email
             </label>
             <input
               id="email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+              className="field"
             />
           </div>
           <div>
-            <label htmlFor="password" className="block text-sm font-medium">
-              Password
+            <label htmlFor="password" className="mb-1 block text-sm font-medium">
+              Kata sandi
             </label>
             <input
               id="password"
               type="password"
+              autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+              className="field"
             />
           </div>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && (
+            <p role="alert" className="rounded-lg bg-clay-soft px-3 py-2 text-sm text-clay">
+              {error}
+            </p>
+          )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-          >
-            {loading ? "Memproses…" : "Masuk"}
+          <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">
+            {loading ? "Memeriksa…" : "Masuk"}
           </button>
         </form>
+
+        <p className="mt-4 text-sm text-muted">
+          Akun dibuat oleh admin masjid. Jamaah tidak perlu masuk; cukup pindai QR di pintu toilet.
+        </p>
       </div>
     </main>
   );

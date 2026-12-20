@@ -1,80 +1,68 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { fetchDeviceData, type DeviceView } from "@/lib/deviceData";
+import { ago, dayHhmm } from "@/lib/format";
+import { INCIDENT_LABEL, URGENT_INCIDENTS } from "@/lib/roomLabels";
 
-const INCIDENT_LABEL: Record<string, string> = {
-  flood: "Banjir",
-  water_low: "Air Rendah",
-  battery_low: "Baterai Lemah",
-  offline: "Tidak Melapor",
-};
-
-const INCIDENT_STYLE: Record<string, string> = {
-  flood: "bg-red-100 text-red-700",
-  water_low: "bg-blue-100 text-blue-700",
-  battery_low: "bg-amber-100 text-amber-700",
-  offline: "bg-slate-100 text-slate-600",
-};
-
-function formatTime(iso: string | null): string {
-  if (!iso) return "belum pernah";
-  return new Date(iso).toLocaleTimeString("id-ID", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+function BatteryBar({ pct }: { pct: number | null }) {
+  if (pct === null) return <span className="text-faint">—</span>;
+  const low = pct <= 20;
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span className="relative h-2.5 w-8 rounded-sm border border-ink/30 p-px" aria-hidden="true">
+        <span
+          className={`block h-full rounded-[1px] ${low ? "bg-clay" : "bg-jade"}`}
+          style={{ width: `${Math.max(4, pct)}%` }}
+        />
+      </span>
+      <span className={`font-medium ${low ? "text-clay" : ""}`}>{pct}%</span>
+    </span>
+  );
 }
 
-function DeviceCard({ device }: { device: DeviceView }) {
-  const kindLabel = device.kind === "room_node" ? "Node Ruangan" : "Node Tandon";
+function DeviceRowItem({ device }: { device: DeviceView }) {
+  const kindLabel = device.kind === "room_node" ? "Sensor ruangan" : "Sensor tandon";
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h2 className="text-base font-bold">{device.name}</h2>
-          <p className="text-xs text-slate-400">{kindLabel}</p>
-        </div>
-        <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${
-            device.online
-              ? "bg-emerald-100 text-emerald-700"
-              : "bg-slate-100 text-slate-500"
-          }`}
-        >
-          {device.online ? "Online" : "Offline"}
+    <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-5 py-4 sm:grid-cols-[minmax(0,1.6fr)_7rem_6rem_minmax(0,1fr)]">
+      <div className="min-w-0">
+        <p className="flex items-center gap-2 font-semibold">
+          <span
+            className={`h-2 w-2 shrink-0 rounded-full ${device.online ? "bg-jade" : "bg-clay"}`}
+            aria-hidden="true"
+          />
+          <span className="truncate">{device.name}</span>
+        </p>
+        <p className="pl-4 text-sm text-muted">{kindLabel}</p>
+      </div>
+
+      <p className={`text-sm ${device.online ? "text-muted" : "font-medium text-clay"}`}>
+        <span className="sr-only">{device.online ? "Online" : "Offline"}, </span>
+        {device.online ? "Online" : "Offline"}
+        <span className="block text-xs font-normal text-faint" title={dayHhmm(device.lastSeenAt)}>
+          {ago(device.lastSeenAt)}
         </span>
+      </p>
+
+      <div className="text-sm">
+        <BatteryBar pct={device.batteryPct} />
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-        <div>
-          <span className="text-xs text-slate-400">Baterai</span>
-          <p className="font-medium">
-            {device.batteryPct !== null ? `${device.batteryPct}%` : "—"}
-          </p>
-        </div>
-        <div>
-          <span className="text-xs text-slate-400">Terakhir Lapor</span>
-          <p className="font-medium">{formatTime(device.lastSeenAt)}</p>
-        </div>
+      <div className="col-span-2 flex flex-wrap gap-1.5 sm:col-span-1 sm:justify-end">
+        {device.openIncidents.map((inc) => (
+          <span
+            key={inc.type}
+            className={`rounded-md px-2 py-0.5 text-xs font-medium ${
+              URGENT_INCIDENTS.has(inc.type) ? "bg-clay-soft text-clay" : "bg-saffron-soft text-saffron"
+            }`}
+            title={inc.detail ?? undefined}
+          >
+            {(INCIDENT_LABEL[inc.type] ?? inc.type).replace(/^./, (c) => c.toUpperCase())}
+          </span>
+        ))}
       </div>
-
-      {device.openIncidents.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {device.openIncidents.map((inc) => (
-            <span
-              key={inc.type}
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${INCIDENT_STYLE[inc.type] ?? "bg-slate-100 text-slate-600"}`}
-              title={inc.detail ?? undefined}
-            >
-              {INCIDENT_LABEL[inc.type] ?? inc.type}
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
+    </li>
   );
 }
 
@@ -104,39 +92,38 @@ export default function DeviceList({ initial }: { initial: DeviceView[] }) {
     };
   }, []);
 
+  const offline = devices.filter((d) => !d.online).length;
+  const withIssue = devices.filter((d) => d.openIncidents.length > 0).length;
+
   return (
-    <main className="mx-auto max-w-4xl p-4 sm:p-6">
-      <header className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Perangkat</h1>
-          <p className="text-sm text-slate-500">Status semua node IoT</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5 text-xs text-slate-500">
-            <span
-              className={`h-2 w-2 rounded-full ${live ? "bg-emerald-500" : "bg-slate-300"}`}
-            />
-            {live ? "Live" : "Menghubungkan…"}
-          </span>
-          <Link
-            href="/dashboard"
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+    <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
+      <h1 className="text-3xl font-extrabold tracking-tight">Perangkat</h1>
+      <p className="mt-2 text-sm text-muted">
+        {devices.length === 0
+          ? "Belum ada node sensor aktif."
+          : offline === 0 && withIssue === 0
+            ? `${devices.length} node sensor, semua mengirim data dengan normal.`
+            : `${devices.length} node sensor: ${offline} tidak mengirim data, ${withIssue} butuh perhatian.`}
+        <span className="ml-2 text-faint">{live ? "Diperbarui otomatis." : "Menghubungkan…"}</span>
+      </p>
+
+      {devices.length > 0 && (
+        <div className="panel mt-6">
+          <div
+            className="hidden grid-cols-[minmax(0,1.6fr)_7rem_6rem_minmax(0,1fr)] gap-x-4 border-b border-line px-5 py-2.5 text-xs text-faint sm:grid"
+            aria-hidden="true"
           >
-            ← Dashboard
-          </Link>
+            <span>Nama</span>
+            <span>Koneksi</span>
+            <span>Baterai</span>
+            <span className="text-right">Masalah</span>
+          </div>
+          <ul className="divide-y divide-line">
+            {devices.map((d) => (
+              <DeviceRowItem key={d.id} device={d} />
+            ))}
+          </ul>
         </div>
-      </header>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {devices.map((d) => (
-          <DeviceCard key={d.id} device={d} />
-        ))}
-      </div>
-
-      {devices.length === 0 && (
-        <p className="mt-8 text-center text-sm text-slate-500">
-          Belum ada perangkat aktif.
-        </p>
       )}
     </main>
   );

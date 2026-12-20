@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import Mark from "@/components/Mark";
 import ReportButton from "./ReportButton";
 
 function createAnonClient() {
@@ -8,18 +9,39 @@ function createAnonClient() {
   );
 }
 
-const STATE_LABEL: Record<string, string> = {
-  BERSIH: "Bersih",
-  PERLU_DIBERSIHKAN: "Perlu dibersihkan",
-  MENUNGGU_KONFIRMASI: "Sedang dibersihkan",
-  VERIFIKASI: "Sedang diverifikasi",
+// Teks untuk jamaah — dari sudut pandang orang yang berdiri di depan pintu toilet.
+const PUBLIC_STATE: Record<string, { title: string; body: string; bg: string; fg: string }> = {
+  BERSIH: {
+    title: "Toilet bersih",
+    body: "Silakan digunakan. Bila menemukan yang kotor, laporkan di bawah.",
+    bg: "bg-jade",
+    fg: "text-white",
+  },
+  PERLU_DIBERSIHKAN: {
+    title: "Perlu dibersihkan",
+    body: "Sensor mendeteksi toilet ini perlu dibersihkan. Marbot akan segera diberi tahu.",
+    bg: "bg-saffron",
+    fg: "text-white",
+  },
+  MENUNGGU_KONFIRMASI: {
+    title: "Sedang dibersihkan",
+    body: "Marbot sudah diberi tahu dan sedang menanganinya. Terima kasih atas kesabarannya.",
+    bg: "bg-saffron",
+    fg: "text-white",
+  },
+  VERIFIKASI: {
+    title: "Baru dibersihkan",
+    body: "Toilet baru saja dibersihkan. Sensor sedang memastikan udaranya sudah segar.",
+    bg: "bg-water",
+    fg: "text-white",
+  },
 };
 
-const STATE_STYLE: Record<string, string> = {
-  BERSIH: "bg-emerald-100 text-emerald-700",
-  PERLU_DIBERSIHKAN: "bg-red-100 text-red-700",
-  MENUNGGU_KONFIRMASI: "bg-amber-100 text-amber-700",
-  VERIFIKASI: "bg-sky-100 text-sky-700",
+const MAINTENANCE = {
+  title: "Dalam pemeliharaan",
+  body: "Sensor toilet ini sedang dikalibrasi. Laporan sementara tidak dibuka.",
+  bg: "bg-ink",
+  fg: "text-white",
 };
 
 const CAN_REPORT = new Set(["BERSIH", "PERLU_DIBERSIHKAN"]);
@@ -41,45 +63,41 @@ export default async function PublicRoomPage({
 
   if (!room) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-        <p className="text-slate-500">Ruangan tidak ditemukan.</p>
+      <main className="flex min-h-screen flex-col items-center justify-center p-6 text-center">
+        <Mark className="h-10 w-10" />
+        <h1 className="mt-4 text-xl font-bold">Toilet tidak ditemukan</h1>
+        <p className="mt-2 max-w-xs text-sm text-muted">
+          Kode QR ini mungkin sudah tidak dipakai. Silakan sampaikan langsung ke marbot atau pengurus
+          masjid.
+        </p>
       </main>
     );
   }
 
   const inCalibration = room.calibration_until && new Date(room.calibration_until) > new Date();
+  const view = inCalibration ? MAINTENANCE : (PUBLIC_STATE[room.state] ?? PUBLIC_STATE.BERSIH);
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-md">
-        <p className="mb-1 text-center text-xs font-medium uppercase tracking-wider text-slate-400">
-          PHANTOM
-        </p>
-        <h1 className="mb-6 text-center text-2xl font-bold">{room.name}</h1>
-
-        <div className="mb-8 flex justify-center">
-          {inCalibration ? (
-            <span className="rounded-full bg-violet-100 px-5 py-2 text-sm font-semibold text-violet-700">
-              Dalam Pemeliharaan
-            </span>
-          ) : (
-            <span
-              className={`rounded-full px-5 py-2 text-sm font-semibold ${
-                STATE_STYLE[room.state] ?? "bg-slate-100 text-slate-600"
-              }`}
-            >
-              {STATE_LABEL[room.state] ?? room.state}
-            </span>
-          )}
+    <main className="flex min-h-screen flex-col">
+      <section className={`${view.bg} ${view.fg} px-6 pb-10 pt-8`}>
+        <div className="mx-auto max-w-md">
+          <p className="text-sm font-medium opacity-80">{room.name}</p>
+          <h1 className="mt-6 text-4xl font-extrabold leading-tight tracking-tight">{view.title}</h1>
+          <p className="mt-3 text-base opacity-90">{view.body}</p>
         </div>
+      </section>
 
-        {!inCalibration && (
-          <ReportButton
-            roomId={room.id}
-            canReport={CAN_REPORT.has(room.state)}
-          />
-        )}
-      </div>
+      <section className="flex-1 px-6 py-8">
+        <div className="mx-auto max-w-md">
+          {!inCalibration && (
+            <ReportButton roomId={room.id} canReport={CAN_REPORT.has(room.state)} />
+          )}
+          <div className="mt-10 flex items-center gap-2 text-sm text-faint">
+            <Mark className="h-5 w-5" />
+            <span>Dipantau oleh PHANTOM untuk menjaga kebersihan masjid.</span>
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

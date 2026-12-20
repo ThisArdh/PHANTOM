@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { IconBell } from "./icons";
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
@@ -74,10 +75,11 @@ export default function PushSubscribeButton() {
     return (
       <button
         onClick={handleUnsubscribe}
-        className="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
-        title="Notifikasi push aktif — klik untuk berhenti"
+        className="flex items-center gap-1.5 rounded-md bg-jade-soft px-2.5 py-1.5 text-sm font-medium text-jade-deep hover:bg-jade-soft/70"
+        title="Notifikasi di perangkat ini aktif. Klik untuk mematikan."
+        aria-label="Matikan notifikasi di perangkat ini"
       >
-        🔔 Aktif
+        <IconBell /> <span className="hidden sm:inline">Notifikasi aktif</span>
       </button>
     );
   }
@@ -86,10 +88,11 @@ export default function PushSubscribeButton() {
     <button
       onClick={handleSubscribe}
       disabled={status === "loading"}
-      className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
-      title="Aktifkan notifikasi push"
+      className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-tile hover:text-ink disabled:opacity-50"
+      title="Terima notifikasi di perangkat ini"
+      aria-label="Nyalakan notifikasi di perangkat ini"
     >
-      🔔 Notifikasi
+      <IconBell /> <span className="hidden sm:inline">Nyalakan notifikasi</span>
     </button>
   );
 }

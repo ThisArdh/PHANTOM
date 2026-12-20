@@ -1,1 +1,61 @@
 @import "tailwindcss";
+
+/* Palet PHANTOM — hijau giok untuk "bersih", kunyit untuk "perlu dibersihkan",
+   tanah liat untuk darurat, biru air untuk tandon. Garis 1px, bukan bayangan. */
+@theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #17302b;
+  --color-muted: #5e716b;
+  --color-faint: #8a9a94;
+  --color-paper: #f6f8f6;
+  --color-tile: #edf1ee;
+  --color-line: #d6ded9;
+
+  --color-jade: #18735c;
+  --color-jade-deep: #0f5a47;
+  --color-jade-soft: #dcefe7;
+  --color-saffron: #b45309;
+  --color-saffron-soft: #fbebd3;
+  --color-clay: #b42318;
+  --color-clay-soft: #fbe3e0;
+  --color-water: #23629b;
+  --color-water-soft: #dceaf6;
+}
+
+@layer base {
+  html {
+    font-feature-settings: "tnum" 1;
+  }
+  body {
+    @apply bg-paper text-ink antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-jade);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-jade text-white hover:bg-jade-deep;
+}
+@utility btn-quiet {
+  @apply btn border border-line bg-white text-ink hover:bg-tile;
+}
+@utility field {
+  @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-faint focus:border-jade focus:outline-none;
+}
+@utility panel {
+  @apply rounded-2xl border border-line bg-white;
+}

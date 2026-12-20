@@ -31,6 +31,10 @@ export interface RoomDetailData {
   openIncidents: Pick<IncidentRow, "type" | "detail" | "opened_at">[];
   range: Range;
   prayerTimes: PrayerTimeEntry[];
+  /** Tanggal lokal masjid (YYYY-MM-DD) untuk prayerTimes, dan offset UTC-nya. */
+  localDate: string;
+  utcOffset: number;
+  vocThreshold: number;
   calibrationSuggestion: CalibrationSuggestion | null;
 }
 
@@ -64,12 +68,19 @@ export async function fetchRoomDetail(
   const device = deviceRes.data as DeviceRow | null;
 
   // prayer_times disimpan per tanggal LOKAL masjid (lihat cron-daily) — bukan tanggal UTC.
-  const { data: offsetRow } = await supabase
+  const { data: settingRows } = await supabase
     .from("settings")
-    .select("value")
-    .eq("key", "prayer_utc_offset")
-    .maybeSingle();
-  const utcOffset = Number(offsetRow?.value ?? 7);
+    .select("key, value")
+    .in("key", ["prayer_utc_offset", "voc_dirty_threshold"]);
+  const settingMap = new Map(
+    ((settingRows ?? []) as { key: string; value: string }[]).map((r) => [r.key, Number(r.value)]),
+  );
+  const utcOffset = Number.isFinite(settingMap.get("prayer_utc_offset"))
+    ? settingMap.get("prayer_utc_offset")!
+    : 7;
+  const vocThreshold = Number.isFinite(settingMap.get("voc_dirty_threshold"))
+    ? settingMap.get("voc_dirty_threshold")!
+    : 150;
   const todayStr = new Date(Date.now() + utcOffset * 3_600_000).toISOString().slice(0, 10);
   const [readingsRes, stallsRes, cleaningsRes, incidentsRes, prayerRes] = await Promise.all([
     device
@@ -134,7 +145,7 @@ export async function fetchRoomDetail(
   const pt = prayerRes.data as { fajr: string; dhuhr: string; asr: string; maghrib: string; isha: string } | null;
   const prayerTimes: PrayerTimeEntry[] = pt
     ? [
-        { name: "Fajr", time: pt.fajr },
+        { name: "Subuh", time: pt.fajr },
         { name: "Dzuhur", time: pt.dhuhr },
         { name: "Asar", time: pt.asr },
         { name: "Maghrib", time: pt.maghrib },
@@ -152,6 +163,9 @@ export async function fetchRoomDetail(
     openIncidents: (incidentsRes.data ?? []) as Pick<IncidentRow, "type" | "detail" | "opened_at">[],
     range,
     prayerTimes,
+    localDate: todayStr,
+    utcOffset,
+    vocThreshold,
     calibrationSuggestion,
   };
 }

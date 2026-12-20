@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import {
   addRecipient,
@@ -8,174 +7,244 @@ import {
   toggleRecipient,
   upsertSetting,
 } from "@/app/actions";
-import { SETTING_DEFS, type SettingsPageData, type RecipientRow } from "@/lib/settingsData";
+import {
+  SETTING_DEFS,
+  SETTING_GROUPS,
+  type RecipientRow,
+  type SettingDef,
+  type SettingsPageData,
+} from "@/lib/settingsData";
+import { IconCheck, IconDownload, IconPlus } from "./icons";
 
-function SettingRow({
-  def,
-  value,
+/** Satu baris pengaturan: label + penjelasan di kiri, isian + tombol simpan di kanan. */
+function FieldRow({
+  id,
+  label,
+  hint,
+  unit,
+  initial,
+  inputProps,
+  wide = false,
 }: {
-  def: typeof SETTING_DEFS[number];
-  value: string;
-}) {
-  const [local, setLocal] = useState(value);
-  const [saved, setSaved] = useState(false);
-  const [pending, start] = useTransition();
-
-  async function save() {
-    start(async () => {
-      try {
-        await upsertSetting(def.key, local);
-      } catch (err) {
-        alert((err as Error).message);
-        return;
-      }
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    });
-  }
-
-  return (
-    <div className="flex items-center justify-between gap-4 border-b border-slate-50 py-3 last:border-0">
-      <div>
-        <p className="text-sm font-medium">{def.label}</p>
-        <p className="text-xs text-slate-400">{def.unit}</p>
-      </div>
-      <div className="flex items-center gap-2">
-        <input
-          type="number"
-          min={def.min}
-          step={def.step}
-          value={local}
-          onChange={e => setLocal(e.target.value)}
-          className="w-24 rounded-lg border border-slate-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300"
-        />
-        <button
-          onClick={save}
-          disabled={pending || local === value}
-          className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40"
-        >
-          {saved ? "✓" : "Simpan"}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function RecipientCard({ r }: { r: RecipientRow }) {
-  const [pending, start] = useTransition();
-  return (
-    <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-white px-4 py-3 shadow-sm">
-      <div>
-        <p className="text-sm font-medium">{r.name}</p>
-        <p className="text-xs text-slate-400">
-          {r.chat_id} · {r.role}
-        </p>
-      </div>
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => start(() => toggleRecipient(r.id, !r.active).catch((err: Error) => alert(err.message)))}
-          disabled={pending}
-          className={`rounded-full px-3 py-1 text-xs font-medium ${
-            r.active
-              ? "bg-emerald-100 text-emerald-700"
-              : "bg-slate-100 text-slate-500"
-          }`}
-        >
-          {r.active ? "Aktif" : "Nonaktif"}
-        </button>
-        <button
-          onClick={() => {
-            if (confirm(`Hapus ${r.name}?`)) start(() => deleteRecipient(r.id).catch((err: Error) => alert(err.message)));
-          }}
-          disabled={pending}
-          className="text-xs text-red-400 hover:text-red-600"
-        >
-          Hapus
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function TextSettingRow({ settingKey, label, hint, value }: {
-  settingKey: string;
+  id: string;
   label: string;
   hint?: string;
-  value: string;
+  unit?: string;
+  initial: string;
+  inputProps: React.InputHTMLAttributes<HTMLInputElement>;
+  wide?: boolean;
 }) {
-  const [local, setLocal] = useState(value);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(initial);
+  const [local, setLocal] = useState(initial);
+  const [flash, setFlash] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const dirty = local !== saved;
 
-  async function save() {
+  function save() {
+    setError(null);
     start(async () => {
       try {
-        await upsertSetting(settingKey, local);
+        await upsertSetting(id, local.trim());
       } catch (err) {
-        alert((err as Error).message);
+        setError((err as Error).message);
         return;
       }
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
+      setSaved(local.trim());
+      setFlash(true);
+      setTimeout(() => setFlash(false), 2000);
     });
   }
 
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-slate-50 py-3 last:border-0">
+    <div className="grid gap-x-6 gap-y-2 py-4 sm:grid-cols-[1fr_auto] sm:items-center">
       <div>
-        <p className="text-sm font-medium">{label}</p>
-        {hint && <p className="text-xs text-slate-400">{hint}</p>}
+        <label htmlFor={`s-${id}`} className="font-medium">
+          {label}
+        </label>
+        {hint && <p className="mt-0.5 text-sm text-muted">{hint}</p>}
+        {error && (
+          <p role="alert" className="mt-1 text-sm text-clay">
+            {error}
+          </p>
+        )}
       </div>
-      <div className="flex items-center gap-2">
-        <input
-          type="text"
-          value={local}
-          onChange={e => setLocal(e.target.value)}
-          className="w-36 rounded-lg border border-slate-200 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300"
-        />
-        <button
-          onClick={save}
-          disabled={pending || local === value}
-          className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40"
-        >
-          {saved ? "✓" : "Simpan"}
-        </button>
-      </div>
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (dirty) save();
+        }}
+      >
+        <div className="relative">
+          <input
+            id={`s-${id}`}
+            value={local}
+            onChange={(e) => setLocal(e.target.value)}
+            className={`field ${wide ? "w-40" : "w-32"} ${unit ? "pr-16" : ""}`}
+            {...inputProps}
+          />
+          {unit && (
+            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-faint">
+              {unit}
+            </span>
+          )}
+        </div>
+        <div className="w-24">
+          {dirty ? (
+            <button type="submit" disabled={pending} className="btn-primary w-full">
+              {pending ? "Menyimpan…" : "Simpan"}
+            </button>
+          ) : flash ? (
+            <span className="flex items-center gap-1 text-sm font-medium text-jade">
+              <IconCheck /> Tersimpan
+            </span>
+          ) : null}
+        </div>
+      </form>
     </div>
+  );
+}
+
+function NumberRow({ def, value }: { def: SettingDef; value: string }) {
+  return (
+    <FieldRow
+      id={def.key}
+      label={def.label}
+      hint={def.hint}
+      unit={def.unit}
+      initial={value}
+      inputProps={{ type: "number", min: def.min, step: def.step, inputMode: "decimal", required: true }}
+    />
+  );
+}
+
+function Section({
+  title,
+  intro,
+  children,
+}: {
+  title: string;
+  intro?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="grid gap-x-10 gap-y-2 border-t border-line py-8 md:grid-cols-[16rem_1fr]">
+      <div>
+        <h2 className="text-lg font-bold leading-snug">{title}</h2>
+        {intro && <p className="mt-1.5 text-sm text-muted">{intro}</p>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
+
+function RecipientItem({ r }: { r: RecipientRow }) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  function run(fn: () => Promise<unknown>) {
+    setError(null);
+    start(async () => {
+      try {
+        await fn();
+      } catch (err) {
+        setError((err as Error).message);
+      }
+    });
+  }
+
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
+      <div className="min-w-0 flex-1">
+        <p className={`font-medium ${r.active ? "" : "text-muted"}`}>{r.name}</p>
+        <p className="text-sm text-faint">
+          {r.role === "marbot" ? "Marbot" : "Pengurus"}, chat ID {r.chat_id}
+        </p>
+        {error && <p className="text-sm text-clay">{error}</p>}
+      </div>
+      <div className="flex items-center gap-2 text-sm text-muted">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={r.active}
+          aria-label={`Kirim notifikasi ke ${r.name}`}
+          disabled={pending}
+          onClick={() => run(() => toggleRecipient(r.id, !r.active))}
+          className={`relative h-6 w-10 rounded-full transition-colors disabled:opacity-50 ${
+            r.active ? "bg-jade" : "bg-line"
+          }`}
+        >
+          <span
+            className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
+              r.active ? "translate-x-[18px]" : "translate-x-0.5"
+            }`}
+          />
+        </button>
+        <span className="w-16">{r.active ? "Menerima" : "Dijeda"}</span>
+      </div>
+      <button
+        type="button"
+        onClick={() => {
+          if (confirm(`Hapus ${r.name} dari daftar penerima?`)) run(() => deleteRecipient(r.id));
+        }}
+        disabled={pending}
+        className="rounded-md px-2 py-1 text-sm text-muted hover:bg-clay-soft hover:text-clay"
+      >
+        Hapus
+      </button>
+    </li>
   );
 }
 
 function AddRecipientForm() {
   const [pending, start] = useTransition();
   const [key, setKey] = useState(0);
+  const [error, setError] = useState<string | null>(null);
 
-  async function handleSubmit(formData: FormData) {
+  function handleSubmit(formData: FormData) {
+    setError(null);
     start(async () => {
       try {
         await addRecipient(formData);
       } catch (err) {
-        alert((err as Error).message);
+        setError((err as Error).message);
         return;
       }
-      setKey(k => k + 1);
+      setKey((k) => k + 1);
     });
   }
 
   return (
-    <form key={key} action={handleSubmit} className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-      <input name="chat_id" placeholder="Chat ID" required
-        className="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300" />
-      <input name="name" placeholder="Nama" required
-        className="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300" />
-      <select name="role"
-        className="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300">
-        <option value="marbot">Marbot</option>
-        <option value="pengurus">Pengurus</option>
-      </select>
-      <button type="submit" disabled={pending}
-        className="rounded-lg bg-slate-800 px-3 py-2 text-sm font-medium text-white disabled:opacity-40">
-        + Tambah
-      </button>
+    <form key={key} action={handleSubmit} className="mt-4 rounded-xl bg-tile p-4">
+      <p className="font-medium">Tambah penerima</p>
+      <p className="mt-0.5 text-sm text-muted">
+        Minta orangnya mengirim pesan ke bot dulu, lalu ambil chat ID-nya dari @userinfobot.
+      </p>
+      <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_9rem_auto]">
+        <input name="name" placeholder="Nama" aria-label="Nama" required className="field" />
+        <input
+          name="chat_id"
+          placeholder="Chat ID"
+          aria-label="Chat ID Telegram"
+          inputMode="numeric"
+          pattern="-?[0-9]+"
+          required
+          className="field"
+        />
+        <select name="role" aria-label="Peran" className="field">
+          <option value="marbot">Marbot</option>
+          <option value="pengurus">Pengurus</option>
+        </select>
+        <button type="submit" disabled={pending} className="btn-primary">
+          <IconPlus /> Tambah
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-clay">
+          {error}
+        </p>
+      )}
     </form>
   );
 }
@@ -187,75 +256,97 @@ function ExportSection() {
   const [to, setTo] = useState(today);
 
   return (
-    <div className="mt-4 flex flex-wrap items-end gap-3">
+    <div className="flex flex-wrap items-end gap-3">
       <div>
-        <label className="mb-1 block text-xs text-slate-400">Dari</label>
-        <input type="date" value={from} onChange={e => setFrom(e.target.value)}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300" />
+        <label htmlFor="exp-from" className="mb-1 block text-sm text-muted">
+          Dari
+        </label>
+        <input id="exp-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="field w-auto" />
       </div>
       <div>
-        <label className="mb-1 block text-xs text-slate-400">Sampai</label>
-        <input type="date" value={to} onChange={e => setTo(e.target.value)}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-300" />
+        <label htmlFor="exp-to" className="mb-1 block text-sm text-muted">
+          Sampai
+        </label>
+        <input id="exp-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="field w-auto" />
       </div>
-      <a href={`/api/export?type=readings&from=${from}&to=${to}`} target="_blank"
-        className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-        ↓ Readings CSV
+      <a href={`/api/export?type=readings&from=${from}&to=${to}`} className="btn-quiet">
+        <IconDownload /> Data sensor
       </a>
-      <a href={`/api/export?type=cleanings&from=${from}&to=${to}`} target="_blank"
-        className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-        ↓ Cleanings CSV
+      <a href={`/api/export?type=cleanings&from=${from}&to=${to}`} className="btn-quiet">
+        <IconDownload /> Riwayat pembersihan
       </a>
     </div>
   );
 }
 
 export default function SettingsPanel({ data }: { data: SettingsPageData }) {
+  const v = data.values;
   return (
-    <main className="mx-auto max-w-3xl p-4 sm:p-6">
-      <header className="mb-6 flex items-center justify-between">
-        <div>
-          <Link href="/dashboard" className="text-xs text-slate-400 hover:text-slate-600">← Dashboard</Link>
-          <h1 className="mt-1 text-2xl font-bold">Pengaturan</h1>
-        </div>
-      </header>
+    <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
+      <h1 className="text-3xl font-extrabold tracking-tight">Pengaturan</h1>
+      <p className="mt-2 max-w-prose text-sm text-muted">
+        Perubahan berlaku pada pembacaan sensor berikutnya, biasanya dalam beberapa menit.
+      </p>
 
-      <section className="mb-6 rounded-2xl bg-white p-5 shadow-sm">
-        <h2 className="mb-1 text-base font-semibold">Ambang & Parameter</h2>
-        <p className="mb-3 text-xs text-slate-400">Perubahan langsung berlaku pada evaluasi berikutnya.</p>
-        {SETTING_DEFS.map(def => (
-          <SettingRow key={def.key} def={def} value={data.values[def.key] ?? ""} />
+      <div className="mt-8">
+        {SETTING_GROUPS.map((g) => (
+          <Section key={g.id} title={g.title} intro={g.intro}>
+            <div className="divide-y divide-line">
+              {g.id === "sholat" && (
+                <>
+                  <FieldRow
+                    id="prayer_city"
+                    label="Kota"
+                    hint="Jadwal sholat diambil otomatis tiap hari untuk kota ini."
+                    initial={v.prayer_city ?? "Jakarta"}
+                    inputProps={{ type: "text", required: true, autoComplete: "address-level2" }}
+                    wide
+                  />
+                  <FieldRow
+                    id="prayer_country"
+                    label="Negara"
+                    initial={v.prayer_country ?? "Indonesia"}
+                    inputProps={{ type: "text", required: true }}
+                    wide
+                  />
+                  <FieldRow
+                    id="prayer_method"
+                    label="Metode perhitungan"
+                    hint="Nomor metode Aladhan. 20 = Kemenag RI, 11 = MUIS."
+                    initial={v.prayer_method ?? "11"}
+                    inputProps={{ type: "number", min: 0, step: 1, required: true }}
+                  />
+                </>
+              )}
+              {SETTING_DEFS.filter((d) => d.group === g.id).map((def) => (
+                <NumberRow key={def.key} def={def} value={v[def.key] ?? ""} />
+              ))}
+            </div>
+          </Section>
         ))}
-      </section>
 
-      <section className="mb-6 rounded-2xl bg-white p-5 shadow-sm">
-        <h2 className="mb-1 text-base font-semibold">Jadwal Sholat</h2>
-        <p className="mb-3 text-xs text-slate-400">
-          Kota dipakai untuk cache otomatis jadwal harian via Aladhan API.
-          Metode: 11 = MUIS (Asia Tenggara), lihat aladhan.com/prayer-times-api untuk pilihan lain.
-        </p>
-        <TextSettingRow settingKey="prayer_city" label="Kota" hint="Contoh: Jakarta" value={data.values.prayer_city ?? "Jakarta"} />
-        <TextSettingRow settingKey="prayer_country" label="Negara" hint="Contoh: Indonesia" value={data.values.prayer_country ?? "Indonesia"} />
-        <TextSettingRow settingKey="prayer_method" label="Metode" hint="Nomor metode Aladhan" value={data.values.prayer_method ?? "11"} />
-      </section>
-
-      <section className="mb-6 rounded-2xl bg-white p-5 shadow-sm">
-        <h2 className="mb-1 text-base font-semibold">Penerima Telegram</h2>
-        <p className="mb-3 text-xs text-slate-400">Marbot menerima notif kotor & insiden fisik. Pengurus menerima notif offline.</p>
-        <div className="flex flex-col gap-2">
-          {data.recipients.map(r => <RecipientCard key={r.id} r={r} />)}
-          {data.recipients.length === 0 && (
-            <p className="text-sm text-slate-400">Belum ada penerima.</p>
+        <Section
+          title="Penerima Telegram"
+          intro="Marbot menerima permintaan pembersihan dan insiden fisik. Pengurus menerima laporan perangkat offline dan rekap mingguan."
+        >
+          {data.recipients.length === 0 ? (
+            <p className="py-3 text-sm text-muted">
+              Belum ada penerima. Tambahkan minimal satu marbot supaya notifikasi terkirim.
+            </p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {data.recipients.map((r) => (
+                <RecipientItem key={r.id} r={r} />
+              ))}
+            </ul>
           )}
-        </div>
-        <AddRecipientForm />
-      </section>
+          <AddRecipientForm />
+        </Section>
 
-      <section className="rounded-2xl bg-white p-5 shadow-sm">
-        <h2 className="mb-1 text-base font-semibold">Ekspor Data</h2>
-        <p className="mb-1 text-xs text-slate-400">Unduh CSV per rentang tanggal.</p>
-        <ExportSection />
-      </section>
+        <Section title="Unduh data" intro="Berkas CSV untuk dibuka di Excel atau Google Sheets.">
+          <ExportSection />
+        </Section>
+      </div>
     </main>
   );
 }

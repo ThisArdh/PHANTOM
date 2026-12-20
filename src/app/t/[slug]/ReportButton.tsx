@@ -1,8 +1,32 @@
 "use client";
 
 import { useState } from "react";
+import { IconCheck, IconClock } from "@/components/icons";
 
 type Status = "idle" | "loading" | "done" | "cooldown" | "error";
+
+function Notice({
+  tone,
+  icon,
+  title,
+  body,
+}: {
+  tone: "jade" | "saffron";
+  icon: React.ReactNode;
+  title: string;
+  body: string;
+}) {
+  const cls = tone === "jade" ? "bg-jade-soft text-jade-deep" : "bg-saffron-soft text-saffron";
+  return (
+    <div role="status" className={`flex gap-3 rounded-2xl px-5 py-4 ${cls}`}>
+      <span className="mt-0.5 shrink-0">{icon}</span>
+      <div>
+        <p className="font-semibold">{title}</p>
+        <p className="mt-0.5 text-sm opacity-90">{body}</p>
+      </div>
+    </div>
+  );
+}
 
 export default function ReportButton({
   roomId,
@@ -21,13 +45,9 @@ export default function ReportButton({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ roomId }),
       });
-      if (res.ok) {
-        setStatus("done");
-      } else if (res.status === 429) {
-        setStatus("cooldown");
-      } else {
-        setStatus("error");
-      }
+      if (res.ok) setStatus("done");
+      else if (res.status === 429) setStatus("cooldown");
+      else setStatus("error");
     } catch {
       setStatus("error");
     }
@@ -35,48 +55,51 @@ export default function ReportButton({
 
   if (status === "done") {
     return (
-      <div className="rounded-xl bg-emerald-50 px-4 py-5 text-center">
-        <p className="text-2xl">✅</p>
-        <p className="mt-2 font-semibold text-emerald-700">Laporan diterima</p>
-        <p className="mt-1 text-sm text-emerald-600">
-          Marbot sudah diinformasikan. Terima kasih.
-        </p>
-      </div>
+      <Notice
+        tone="jade"
+        icon={<IconCheck width={20} height={20} />}
+        title="Laporan terkirim"
+        body="Marbot sudah diberi tahu. Terima kasih sudah ikut menjaga kebersihan masjid."
+      />
     );
   }
 
   if (status === "cooldown") {
     return (
-      <div className="rounded-xl bg-amber-50 px-4 py-5 text-center">
-        <p className="text-2xl">⏳</p>
-        <p className="mt-2 font-semibold text-amber-700">Laporan sudah diterima</p>
-        <p className="mt-1 text-sm text-amber-600">
-          Marbot sudah diberi tahu sebelumnya. Silakan tunggu.
-        </p>
-      </div>
+      <Notice
+        tone="saffron"
+        icon={<IconClock width={20} height={20} />}
+        title="Sudah dilaporkan"
+        body="Toilet ini baru saja dilaporkan dan marbot sudah diberi tahu. Tidak perlu melapor lagi."
+      />
     );
   }
 
   if (!canReport) {
     return (
-      <div className="rounded-xl bg-slate-50 px-4 py-5 text-center">
-        <p className="text-sm text-slate-400">Toilet sedang dalam proses pembersihan.</p>
-      </div>
+      <p className="text-base text-muted">
+        Marbot sudah menangani toilet ini, jadi laporan baru belum diperlukan.
+      </p>
     );
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      {status === "error" && (
-        <p className="text-center text-xs text-red-500">Gagal mengirim laporan. Coba lagi.</p>
-      )}
+    <div>
+      <p className="text-base">Menemukan toilet kotor, bau, atau air tidak mengalir?</p>
       <button
         onClick={handleReport}
         disabled={status === "loading"}
-        className="w-full rounded-xl bg-red-500 py-3 text-base font-semibold text-white shadow-sm transition-opacity hover:bg-red-600 disabled:opacity-50"
+        className="mt-4 w-full rounded-2xl bg-clay px-6 py-4 text-lg font-bold text-white transition-colors hover:bg-clay/90 disabled:opacity-60"
       >
-        {status === "loading" ? "Mengirim…" : "Laporkan Kotor"}
+        {status === "loading" ? "Mengirim laporan…" : "Laporkan toilet kotor"}
       </button>
+      {status === "error" ? (
+        <p role="alert" className="mt-3 text-sm text-clay">
+          Laporan belum terkirim. Periksa koneksi internet lalu tekan tombol sekali lagi.
+        </p>
+      ) : (
+        <p className="mt-3 text-sm text-muted">Tanpa nama, tanpa login. Marbot menerima pesan Telegram.</p>
+      )}
     </div>
   );
 }

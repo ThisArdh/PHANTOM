@@ -24,7 +24,7 @@ export default async function QrPage({
   if (!room) {
     return (
       <main className="flex min-h-screen items-center justify-center">
-        <p className="text-slate-500">Ruangan tidak ditemukan.</p>
+        <p className="text-muted">Ruangan tidak ditemukan.</p>
       </main>
     );
   }
@@ -36,5 +36,5 @@ export default async function QrPage({
     (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
   const url = `${protocol}://${host}/t/${room.slug}`;
 
-  return <QrPrint url={url} roomName={room.name} />;
+  return <QrPrint url={url} roomName={room.name} roomId={room.id} />;
 }

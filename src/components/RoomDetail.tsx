@@ -13,112 +13,160 @@ import {
   YAxis,
 } from "recharts";
 import { useState } from "react";
-import type { PrayerTimeEntry, RoomDetailData, Range, CalibrationSuggestion } from "@/lib/roomDetailData";
+import type { CalibrationSuggestion, Range, RoomDetailData } from "@/lib/roomDetailData";
+import { INCIDENT_LABEL, STATE_HINT, STATE_LABEL, STATE_TONE, URGENT_INCIDENTS } from "@/lib/roomLabels";
+import { dayHhmm } from "@/lib/format";
+import { IconAlert, IconArrowLeft, IconQr } from "./icons";
 
 const RANGE_OPTIONS: { label: string; value: Range }[] = [
-  { label: "24 Jam", value: "24h" },
-  { label: "7 Hari",  value: "7d" },
-  { label: "30 Hari", value: "30d" },
+  { label: "24 jam", value: "24h" },
+  { label: "7 hari", value: "7d" },
+  { label: "30 hari", value: "30d" },
 ];
 
-const INCIDENT_ICON: Record<string, string> = {
-  flood: "🚨",
-  water_low: "🪣",
-  battery_low: "🔋",
-  offline: "📡",
+const RANGE_TEXT: Record<Range, string> = {
+  "24h": "24 jam terakhir",
+  "7d": "7 hari terakhir",
+  "30d": "30 hari terakhir",
 };
 
-function formatLabel(ts: string, range: Range): string {
-  const d = new Date(ts);
+// Warna grafik diambil dari token tema (lihat globals.css).
+const C = {
+  muted: "#5e716b",
+  faint: "#8a9a94",
+  line: "#d6ded9",
+  jade: "#18735c",
+  saffron: "#b45309",
+  water: "#23629b",
+};
+
+function tickLabel(ms: number, range: Range): string {
+  const d = new Date(ms);
   if (range === "24h") return d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-  return d.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit" }) +
-    " " + d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
 }
 
-function formatTime(iso: string | null) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleString("id-ID", {
-    day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
+function tooltipLabel(ms: number): string {
+  return new Date(ms).toLocaleString("id-ID", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
-function SimpleChart({
+/** Ubah "HH:MM" lokal masjid pada tanggal lokal tertentu ke epoch ms. */
+function localToMs(date: string, hhmm: string, utcOffset: number): number {
+  const [y, mo, d] = date.split("-").map(Number);
+  const [h, mi] = hhmm.split(":").map(Number);
+  return Date.UTC(y, mo - 1, d, h, mi) - utcOffset * 3_600_000;
+}
+
+function Chart({
   data,
   dataKey,
-  label,
+  title,
+  note,
   color,
   range,
   unit = "",
-  prayerTimes = [],
+  threshold,
+  prayers = [],
 }: {
-  data: RoomDetailData["chartPoints"];
-  dataKey: string;
-  label: string;
+  data: { t: number; voc: number | null; usage: number; tank: number | null }[];
+  dataKey: "voc" | "usage" | "tank";
+  title: string;
+  note?: string;
   color: string;
   range: Range;
   unit?: string;
-  prayerTimes?: PrayerTimeEntry[];
+  threshold?: { value: number; label: string };
+  prayers?: { name: string; t: number }[];
 }) {
-  // For 24h range: insert phantom points at prayer times so ReferenceLine can anchor to them
-  const prayerLabels = range === "24h"
-    ? prayerTimes.map(pt => ({ label: pt.time, prayerName: pt.name }))
-    : [];
-
-  const basePoints = data.map(p => ({
-    ...p,
-    label: formatLabel(p.ts, range),
-    prayerName: undefined as string | undefined,
-  }));
-
-  // Merge phantom prayer-time points (null metric values, won't draw a gap with connectNulls)
-  const phantomPoints = prayerLabels.map(pl => ({
-    ts: "",
-    [dataKey]: null,
-    label: pl.label,
-    prayerName: pl.prayerName,
-  }));
-
-  const allPoints = [...basePoints, ...phantomPoints].sort((a, b) =>
-    a.label.localeCompare(b.label),
-  );
-
   return (
-    <div className="rounded-xl bg-white p-4 shadow-sm">
-      <p className="mb-3 text-sm font-medium text-slate-600">{label}</p>
-      <ResponsiveContainer width="100%" height={180}>
-        <LineChart data={allPoints} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-          <XAxis dataKey="label" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
-          <YAxis tick={{ fontSize: 10 }} unit={unit} width={40} />
-          <Tooltip
-            labelStyle={{ fontSize: 11 }}
-            contentStyle={{ fontSize: 11 }}
-            formatter={(v) => v !== null ? [`${v}${unit}`, label] : ["-", label]}
-          />
-          {prayerLabels.map(pl => (
-            <ReferenceLine
-              key={pl.prayerName}
-              x={pl.label}
-              stroke="#94a3b8"
-              strokeDasharray="4 2"
-              label={{ value: pl.prayerName, position: "top", fontSize: 9, fill: "#64748b" }}
+    <section className="panel p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-base font-semibold">{title}</h2>
+        {note && <p className="text-xs text-faint">{note}</p>}
+      </div>
+      <div className="mt-4 h-48">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 14, right: 8, bottom: 0, left: -12 }}>
+            <CartesianGrid stroke={C.line} strokeDasharray="2 4" vertical={false} />
+            <XAxis
+              dataKey="t"
+              type="number"
+              scale="time"
+              domain={["dataMin", "dataMax"]}
+              tickFormatter={(v: number) => tickLabel(v, range)}
+              tick={{ fontSize: 11, fill: C.faint }}
+              tickLine={false}
+              axisLine={{ stroke: C.line }}
+              minTickGap={40}
             />
-          ))}
-          <Line
-            type="monotone"
-            dataKey={dataKey}
-            stroke={color}
-            dot={false}
-            strokeWidth={1.5}
-            connectNulls
-          />
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
+            <YAxis
+              tick={{ fontSize: 11, fill: C.faint }}
+              tickLine={false}
+              axisLine={false}
+              width={44}
+              allowDecimals={false}
+              domain={threshold ? [0, (max: number) => Math.max(max, threshold.value * 1.15)] : undefined}
+            />
+            <Tooltip
+              labelFormatter={(v) => tooltipLabel(Number(v))}
+              formatter={(v) => [v === null || v === undefined ? "—" : `${v}${unit}`, title]}
+              contentStyle={{
+                fontSize: 12,
+                borderRadius: 10,
+                border: `1px solid ${C.line}`,
+                boxShadow: "none",
+              }}
+              labelStyle={{ color: C.muted }}
+            />
+            {prayers.map((p) => (
+              <ReferenceLine
+                key={p.name}
+                x={p.t}
+                stroke={C.faint}
+                strokeDasharray="3 3"
+                label={{ value: p.name, position: "top", fontSize: 10, fill: C.muted }}
+              />
+            ))}
+            {threshold && (
+              <ReferenceLine
+                y={threshold.value}
+                stroke={C.saffron}
+                strokeDasharray="5 3"
+                label={{
+                  value: threshold.label,
+                  position: "insideTopLeft",
+                  fontSize: 10,
+                  fill: C.saffron,
+                }}
+              />
+            )}
+            <Line
+              type="monotone"
+              dataKey={dataKey}
+              stroke={color}
+              dot={false}
+              strokeWidth={2}
+              connectNulls
+              isAnimationActive={false}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </section>
   );
 }
 
-function CalibrationPanel({ roomId, calibrationUntil, suggestion }: {
+function CalibrationPanel({
+  roomId,
+  calibrationUntil,
+  suggestion,
+}: {
   roomId: string;
   calibrationUntil: string | null;
   suggestion: CalibrationSuggestion | null;
@@ -130,31 +178,47 @@ function CalibrationPanel({ roomId, calibrationUntil, suggestion }: {
   const [error, setError] = useState<string | null>(null);
 
   const isActive = calibrationUntil ? new Date(calibrationUntil) > new Date() : false;
+  const untilText = calibrationUntil
+    ? new Date(calibrationUntil).toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : null;
 
   async function handleStart() {
-    setBusy(true); setError(null);
+    setBusy(true);
+    setError(null);
     const res = await fetch(`/api/rooms/${roomId}/calibration`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ days }),
     });
     setBusy(false);
-    if (!res.ok) { setError("Gagal memulai kalibrasi."); return; }
+    if (!res.ok) {
+      setError("Kalibrasi tidak bisa dimulai. Muat ulang halaman lalu coba lagi.");
+      return;
+    }
     router.refresh();
   }
 
   async function handleStop() {
-    if (!confirm("Akhiri kalibrasi sekarang?")) return;
-    setBusy(true); setError(null);
+    if (!confirm("Akhiri kalibrasi sekarang? Notifikasi kotor akan aktif kembali.")) return;
+    setBusy(true);
+    setError(null);
     const res = await fetch(`/api/rooms/${roomId}/calibration`, { method: "DELETE" });
     setBusy(false);
-    if (!res.ok) { setError("Gagal mengakhiri kalibrasi."); return; }
+    if (!res.ok) {
+      setError("Kalibrasi tidak bisa diakhiri. Muat ulang halaman lalu coba lagi.");
+      return;
+    }
     router.refresh();
   }
 
   async function handleApply() {
     if (!suggestion) return;
-    setBusy(true); setError(null);
+    setBusy(true);
+    setError(null);
     const res = await fetch(`/api/rooms/${roomId}/apply-thresholds`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -164,208 +228,268 @@ function CalibrationPanel({ roomId, calibrationUntil, suggestion }: {
       }),
     });
     setBusy(false);
-    if (!res.ok) { setError("Gagal menerapkan ambang."); return; }
+    if (!res.ok) {
+      setError("Ambang tidak tersimpan. Coba lagi.");
+      return;
+    }
     setApplied(true);
   }
 
   return (
-    <section className="mt-6 rounded-xl border border-violet-200 bg-violet-50 p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-violet-800">Mode Kalibrasi</h2>
+    <section className="panel p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-base font-semibold">Kalibrasi sensor</h2>
         {isActive && (
-          <span className="rounded-full bg-violet-200 px-2 py-0.5 text-[10px] font-medium text-violet-700">
-            Aktif s.d. {new Date(calibrationUntil!).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}
+          <span className="rounded-md bg-water-soft px-2 py-0.5 text-xs font-medium text-water">
+            Berjalan sampai {untilText}
           </span>
         )}
       </div>
 
       {isActive ? (
-        <div className="space-y-2">
-          <p className="text-xs text-violet-700">
-            Notifikasi kotor dinonaktifkan. Data VOC dan pemakaian terus dikumpulkan untuk analisis.
+        <>
+          <p className="mt-1 max-w-prose text-sm text-muted">
+            Notifikasi kotor untuk ruangan ini dijeda. Sensor tetap merekam bau dan pemakaian
+            untuk menghitung ambang yang cocok.
           </p>
-          <button
-            onClick={handleStop}
-            disabled={busy}
-            className="rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-800 disabled:opacity-50"
-          >
-            Akhiri Kalibrasi
+          <button onClick={handleStop} disabled={busy} className="btn-quiet mt-4">
+            Akhiri kalibrasi
           </button>
-        </div>
+        </>
       ) : (
-        <div className="space-y-2">
-          <p className="text-xs text-violet-700">
-            {calibrationUntil
-              ? `Kalibrasi terakhir selesai ${new Date(calibrationUntil).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}. Mulai lagi bila pola pemakaian berubah.`
-              : "Aktifkan mode kalibrasi untuk mengumpulkan data dasar tanpa notifikasi kotor."}
+        <>
+          <p className="mt-1 max-w-prose text-sm text-muted">
+            {untilText
+              ? `Kalibrasi terakhir selesai ${untilText}. Ulangi bila pola pemakaian berubah, misalnya saat Ramadhan.`
+              : "Rekam pola normal ruangan ini selama beberapa hari tanpa notifikasi kotor, lalu dapatkan usulan ambang."}
           </p>
-          <div className="flex items-center gap-2">
-            <label className="text-xs text-violet-700">Durasi:</label>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <label htmlFor="calib-days" className="text-sm text-muted">
+              Lama
+            </label>
             <select
+              id="calib-days"
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
-              className="rounded border border-violet-300 bg-white px-2 py-1 text-xs"
+              className="field w-auto py-1.5"
             >
-              {[7, 14, 21, 30].map(d => <option key={d} value={d}>{d} hari</option>)}
+              {[7, 14, 21, 30].map((d) => (
+                <option key={d} value={d}>
+                  {d} hari
+                </option>
+              ))}
             </select>
-            <button
-              onClick={handleStart}
-              disabled={busy}
-              className="rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-800 disabled:opacity-50"
-            >
-              Mulai Kalibrasi
+            <button onClick={handleStart} disabled={busy} className="btn-primary">
+              Mulai kalibrasi
             </button>
           </div>
-        </div>
+        </>
       )}
 
       {suggestion && (
-        <div className="mt-3 border-t border-violet-200 pt-3">
-          <p className="mb-2 text-xs font-medium text-violet-800">
-            Usulan Ambang ({suggestion.sampleDays} hari data)
-          </p>
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="rounded-lg bg-white p-2">
-              <div className="text-[10px] text-slate-400 uppercase">VOC Kotor (P90)</div>
-              <div className="font-semibold text-slate-700">{suggestion.suggestedVocThreshold}</div>
+        <div className="mt-5 border-t border-line pt-4">
+          <p className="text-sm text-muted">Usulan dari {suggestion.sampleDays} hari data:</p>
+          <dl className="mt-2 grid max-w-sm grid-cols-2 gap-3">
+            <div className="rounded-lg bg-tile px-3 py-2">
+              <dt className="text-xs text-muted">Ambang bau</dt>
+              <dd className="text-lg font-bold">{suggestion.suggestedVocThreshold}</dd>
             </div>
-            <div className="rounded-lg bg-white p-2">
-              <div className="text-[10px] text-slate-400 uppercase">Pemakaian (P75)</div>
-              <div className="font-semibold text-slate-700">{suggestion.suggestedUsageThreshold} kali</div>
+            <div className="rounded-lg bg-tile px-3 py-2">
+              <dt className="text-xs text-muted">Ambang pemakaian</dt>
+              <dd className="text-lg font-bold">{suggestion.suggestedUsageThreshold} kali</dd>
             </div>
-          </div>
+          </dl>
           {applied ? (
-            <p className="mt-2 text-xs text-emerald-600">Ambang berhasil diterapkan ke settings.</p>
+            <p className="mt-3 text-sm font-medium text-jade">Ambang baru sudah diterapkan.</p>
           ) : (
-            <button
-              onClick={handleApply}
-              disabled={busy}
-              className="mt-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
-            >
-              Terapkan ke Settings
+            <button onClick={handleApply} disabled={busy} className="btn-primary mt-3">
+              Terapkan ambang ini
             </button>
           )}
         </div>
       )}
 
-      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-clay">
+          {error}
+        </p>
+      )}
     </section>
   );
 }
 
 export default function RoomDetail({ data }: { data: RoomDetailData }) {
-  const router = useRouter();
-  const { room, chartPoints, cleanings, openIncidents, range, prayerTimes, calibrationSuggestion } = data;
+  const {
+    room,
+    chartPoints,
+    cleanings,
+    openIncidents,
+    range,
+    prayerTimes,
+    calibrationSuggestion,
+    localDate,
+    utcOffset,
+    vocThreshold,
+  } = data;
+  const tone = STATE_TONE[room.state];
+
+  const points = chartPoints.map((p) => ({
+    t: new Date(p.ts).getTime(),
+    voc: p.voc,
+    usage: p.usage,
+    tank: p.tank,
+  }));
+  const first = points[0]?.t ?? 0;
+  const last = points[points.length - 1]?.t ?? 0;
+  // Garis waktu sholat hanya untuk rentang 24 jam (pada 7/30 hari terlalu rapat).
+  const prayers =
+    range === "24h"
+      ? prayerTimes
+          .map((p) => ({ name: p.name, t: localToMs(localDate, p.time, utcOffset) }))
+          .filter((p) => p.t >= first && p.t <= last)
+      : [];
 
   return (
-    <main className="mx-auto max-w-4xl p-4 sm:p-6">
-      <header className="mb-6 flex items-start justify-between gap-2">
+    <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6">
+      <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
+        <IconArrowLeft /> Semua ruangan
+      </Link>
+
+      <header className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link href="/dashboard" className="text-xs text-slate-400 hover:text-slate-600">
-            ← Dashboard
-          </Link>
-          <h1 className="mt-1 text-2xl font-bold">{room.name}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{room.name}</h1>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
+            <span className={`h-2 w-2 rounded-full ${tone.dot}`} aria-hidden="true" />
+            <span className={`font-semibold ${tone.text}`}>{STATE_LABEL[room.state]}</span>
+            <span className="text-muted">{STATE_HINT[room.state]}</span>
+          </p>
         </div>
-        <div className="flex flex-wrap gap-1">
-          <Link
-            href={`/dashboard/rooms/${room.id}/qr`}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
-          >
-            QR Code
-          </Link>
-          {RANGE_OPTIONS.map(opt => (
-            <button
-              key={opt.value}
-              onClick={() => router.push(`/dashboard/rooms/${room.id}?range=${opt.value}`)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                range === opt.value
-                  ? "bg-slate-800 text-white"
-                  : "border border-slate-300 text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+        <Link href={`/dashboard/rooms/${room.id}/qr`} className="btn-quiet">
+          <IconQr /> Cetak QR untuk jamaah
+        </Link>
       </header>
 
       {openIncidents.length > 0 && (
-        <div className="mb-4 flex flex-wrap gap-2">
-          {openIncidents.map(inc => (
-            <div key={inc.type} className="flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs text-red-700">
-              <span>{INCIDENT_ICON[inc.type] ?? "⚠️"}</span>
-              <span>{inc.detail ?? inc.type}</span>
-            </div>
+        <ul className="mt-5 space-y-2">
+          {openIncidents.map((inc) => (
+            <li
+              key={inc.type}
+              className={`flex items-start gap-2.5 rounded-xl px-4 py-2.5 text-sm ${
+                URGENT_INCIDENTS.has(inc.type) ? "bg-clay-soft text-clay" : "bg-saffron-soft text-saffron"
+              }`}
+            >
+              <IconAlert className="mt-0.5 shrink-0" />
+              <span>
+                <span className="font-semibold">
+                  {(INCIDENT_LABEL[inc.type] ?? inc.type).replace(/^./, (c) => c.toUpperCase())}
+                </span>
+                {inc.detail && <span>: {inc.detail}</span>}
+                <span className="opacity-75">, sejak {dayHhmm(inc.opened_at)}</span>
+              </span>
+            </li>
           ))}
+        </ul>
+      )}
+
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">Riwayat sensor</h2>
+        <div role="group" aria-label="Rentang waktu" className="inline-flex rounded-lg border border-line bg-white p-0.5">
+          {RANGE_OPTIONS.map((opt) => (
+            <Link
+              key={opt.value}
+              href={`/dashboard/rooms/${room.id}?range=${opt.value}`}
+              aria-current={range === opt.value ? "true" : undefined}
+              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                range === opt.value ? "bg-ink text-white" : "text-muted hover:text-ink"
+              }`}
+            >
+              {opt.label}
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {points.length === 0 ? (
+        <p className="panel mt-4 px-5 py-10 text-center text-sm text-muted">
+          Belum ada data sensor dalam {RANGE_TEXT[range]}. Pastikan node ruangan menyala dan
+          terhubung ke WiFi.
+        </p>
+      ) : (
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <Chart
+            data={points}
+            dataKey="voc"
+            title="Bau (indeks VOC)"
+            note={prayers.length > 0 ? "Garis abu-abu: waktu sholat" : undefined}
+            color={C.saffron}
+            range={range}
+            threshold={{ value: vocThreshold, label: `ambang ${vocThreshold}` }}
+            prayers={prayers}
+          />
+          <Chart
+            data={points}
+            dataKey="usage"
+            title="Pemakaian (hitungan kumulatif)"
+            note="Bertambah tiap pintu bilik dibuka-tutup"
+            color={C.jade}
+            range={range}
+            unit=" kali"
+            prayers={prayers}
+          />
+          {points.some((p) => p.tank !== null) && (
+            <Chart data={points} dataKey="tank" title="Air tandon" color={C.water} range={range} unit="%" prayers={prayers} />
+          )}
         </div>
       )}
 
-      {chartPoints.length === 0 ? (
-        <p className="py-12 text-center text-sm text-slate-400">
-          Belum ada data dalam rentang {range}.
-        </p>
-      ) : (
-        <>
-          <div className="grid gap-4">
-            <SimpleChart data={chartPoints} dataKey="voc" label="Indeks Bau (VOC)" color="#ef4444" range={range} prayerTimes={prayerTimes} />
-            <SimpleChart data={chartPoints} dataKey="usage" label="Total Pemakaian Kumulatif" color="#3b82f6" range={range} unit=" kali" prayerTimes={prayerTimes} />
-            {chartPoints.some(p => p.tank !== null) && (
-              <SimpleChart data={chartPoints} dataKey="tank" label="Level Air Tandon" color="#10b981" range={range} unit="%" prayerTimes={prayerTimes} />
-            )}
-          </div>
-
-          {prayerTimes.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {prayerTimes.map(pt => (
-                <div key={pt.name} className="flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-500">
-                  <span className="font-medium">{pt.name}</span>
-                  <span>{pt.time}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-
-      <CalibrationPanel
-        roomId={room.id}
-        calibrationUntil={room.calibration_until}
-        suggestion={calibrationSuggestion}
-      />
-
-      <section className="mt-6">
-        <h2 className="mb-3 text-base font-semibold">Riwayat Pembersihan</h2>
+      <section className="mt-10">
+        <h2 className="text-lg font-bold">Riwayat pembersihan</h2>
+        <p className="mt-1 text-sm text-muted">{RANGE_TEXT[range]}</p>
         {cleanings.length === 0 ? (
-          <p className="text-sm text-slate-400">Belum ada pembersihan dalam rentang ini.</p>
+          <p className="panel mt-4 px-5 py-8 text-center text-sm text-muted">
+            Tidak ada permintaan pembersihan dalam {RANGE_TEXT[range]}.
+          </p>
         ) : (
-          <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
-            <table className="min-w-full text-sm">
-              <thead className="border-b border-slate-100">
-                <tr className="text-left text-xs text-slate-400">
-                  <th className="px-4 py-3">Terdeteksi</th>
-                  <th className="px-4 py-3">Alasan</th>
-                  <th className="px-4 py-3">Dikonfirmasi</th>
-                  <th className="px-4 py-3">Verifikasi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cleanings.map(c => (
-                  <tr key={c.id} className="border-b border-slate-50 last:border-0">
-                    <td className="px-4 py-2 text-xs text-slate-500">{formatTime(c.triggered_at)}</td>
-                    <td className="px-4 py-2 text-xs">{c.reason ?? "—"}</td>
-                    <td className="px-4 py-2 text-xs text-slate-500">{formatTime(c.confirmed_at)}</td>
-                    <td className="px-4 py-2 text-xs">
-                      {c.verify_result === "ok" && <span className="text-emerald-600">✓ Lolos</span>}
-                      {c.verify_result === "fail" && <span className="text-amber-600">⚠ Gagal</span>}
-                      {!c.verify_result && <span className="text-slate-300">—</span>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ol className="panel mt-4 divide-y divide-line">
+            {cleanings.map((c) => (
+              <li key={c.id} className="grid gap-x-6 gap-y-1 px-5 py-3.5 text-sm sm:grid-cols-[9rem_1fr_auto]">
+                <span className="text-muted">{dayHhmm(c.triggered_at)}</span>
+                <span>
+                  {c.reason ?? "Permintaan pembersihan"}
+                  {c.confirmed_at ? (
+                    <span className="block text-xs text-faint">
+                      Dikonfirmasi {dayHhmm(c.confirmed_at)}
+                      {c.checklist.length > 0 && `: ${c.checklist.join(", ")}`}
+                    </span>
+                  ) : (
+                    <span className="block text-xs text-saffron">Belum dikonfirmasi marbot</span>
+                  )}
+                </span>
+                <span className="sm:text-right">
+                  {c.verify_result === "ok" && (
+                    <span className="rounded-md bg-jade-soft px-2 py-0.5 text-xs font-medium text-jade-deep">
+                      Bau hilang
+                    </span>
+                  )}
+                  {c.verify_result === "fail" && (
+                    <span className="rounded-md bg-saffron-soft px-2 py-0.5 text-xs font-medium text-saffron">
+                      Bau masih ada
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ol>
         )}
       </section>
+
+      <div className="mt-10">
+        <CalibrationPanel
+          roomId={room.id}
+          calibrationUntil={room.calibration_until}
+          suggestion={calibrationSuggestion}
+        />
+      </div>
     </main>
   );
 }

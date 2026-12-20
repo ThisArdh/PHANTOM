@@ -41,57 +41,96 @@ export default function AppNav() {
 
   return (
     <>
-      {/* Bar atas */}
-      <header className="sticky top-0 z-30 border-b border-white/60 bg-paper/75 backdrop-blur-xl print:hidden">
-        <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3 sm:px-6">
+      {/* Bar atas (ponsel) */}
+      <header className="sticky top-0 z-30 border-b border-white/60 bg-paper/75 backdrop-blur-xl md:hidden print:hidden">
+        <div className="flex items-center gap-3 px-4 py-3">
           <Link href="/dashboard" className="flex items-center gap-2.5">
             <Mark />
             <span className="text-[15px] font-extrabold tracking-tight">PHANTOM</span>
           </Link>
-
-          <nav aria-label="Navigasi utama" className="hidden rounded-2xl bg-white p-1 shadow-card sm:flex">
-            {LINKS.map((l) => {
-              const active = isActive(pathname, l.href);
-              return (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`relative rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
-                    active ? "text-white" : "text-muted hover:text-ink"
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="nav-pill"
-                      transition={pill}
-                      className="absolute inset-0 rounded-xl bg-iris shadow-[0_6px_16px_-8px_rgb(91_91_246/0.9)]"
-                    />
-                  )}
-                  <span className="relative">{l.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto">
             <PushSubscribeButton />
-            <button
-              onClick={handleLogout}
-              aria-label="Keluar"
-              title="Keluar"
-              className="hidden h-10 w-10 sm:grid place-items-center rounded-full bg-white text-muted shadow-card transition-colors hover:text-clay active:scale-95"
-            >
-              <IconLogout />
-            </button>
           </div>
         </div>
       </header>
 
+      {/* Sidebar (tablet & desktop): ikon saja di md, berlabel di lg */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-20 flex-col border-r border-white/70 bg-white/70 px-3 py-5 backdrop-blur-xl md:flex lg:w-64 lg:px-4 print:hidden">
+        <Link href="/dashboard" className="flex items-center gap-3 px-1.5 lg:px-2">
+          <Mark className="h-10 w-10" />
+          <span className="hidden text-lg font-extrabold tracking-tight lg:inline">PHANTOM</span>
+        </Link>
+
+        <nav aria-label="Navigasi utama" className="mt-8 flex flex-col gap-1">
+          {LINKS.map((l) => {
+            const active = isActive(pathname, l.href);
+            const Icon = l.icon;
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={active ? "page" : undefined}
+                title={l.label}
+                className={`relative flex items-center justify-center gap-3 rounded-2xl px-3 py-3 text-sm font-semibold transition-colors lg:justify-start ${
+                  active ? "text-white" : "text-muted hover:bg-tile hover:text-ink"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="side-pill"
+                    transition={pill}
+                    className="absolute inset-0 rounded-2xl bg-iris shadow-[0_10px_22px_-12px_rgb(91_91_246/0.9)]"
+                  />
+                )}
+                <Icon width={20} height={20} className="relative shrink-0" />
+                <span className="relative hidden lg:inline">{l.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Kartu QR (lg) / tombol QR bulat (md) */}
+        <motion.button
+          type="button"
+          onClick={() => setQrOpen(true)}
+          aria-haspopup="dialog"
+          aria-label="Buka QR jamaah"
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.97 }}
+          transition={pill}
+          className="relative mt-8 grid h-12 w-12 place-items-center self-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#2b2c5c] to-ink text-white shadow-lift lg:block lg:h-auto lg:w-full lg:p-4 lg:text-left"
+        >
+          <span className="pointer-events-none absolute -right-8 -top-10 hidden h-28 w-28 rounded-full bg-iris/50 blur-2xl lg:block" aria-hidden="true" />
+          <IconQr width={22} height={22} className="relative lg:hidden" />
+          <span className="relative hidden lg:block">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10">
+              <IconQr width={20} height={20} />
+            </span>
+            <span className="mt-3 block font-bold">QR untuk jamaah</span>
+            <span className="mt-0.5 block text-xs text-white/60">Cetak dan tempel di pintu toilet supaya jamaah bisa melapor.</span>
+            <span className="mt-3 inline-flex items-center rounded-full bg-white px-3 py-1 text-xs font-bold text-ink">
+              Pilih ruangan
+            </span>
+          </span>
+        </motion.button>
+
+        <div className="mt-auto flex flex-col items-center gap-2 lg:items-stretch">
+          <PushSubscribeButton />
+          <button
+            onClick={handleLogout}
+            title="Keluar"
+            className="flex items-center justify-center gap-3 rounded-2xl px-3 py-3 text-sm font-semibold text-muted transition-colors hover:bg-clay-soft hover:text-clay lg:justify-start"
+          >
+            <IconLogout width={20} height={20} />
+            <span className="hidden lg:inline">Keluar</span>
+          </button>
+        </div>
+      </aside>
+
       {/* Tab bar bawah (ponsel): Beranda, Perangkat, [QR], Pengaturan, Keluar */}
       <nav
         aria-label="Navigasi utama"
-        className="fixed inset-x-3 bottom-3 z-30 flex items-stretch rounded-[1.75rem] border border-white/70 bg-white/85 p-1.5 shadow-lift backdrop-blur-xl sm:hidden print:hidden"
+        className="fixed inset-x-3 bottom-3 z-30 flex items-stretch rounded-[1.75rem] border border-white/70 bg-white/85 p-1.5 shadow-lift backdrop-blur-xl md:hidden print:hidden"
         style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom))" }}
       >
         <TabLink link={LINKS[0]} active={isActive(pathname, LINKS[0].href)} />
@@ -151,6 +190,15 @@ function TabLink({ link, active }: { link: (typeof LINKS)[number]; active: boole
 /** Lembar bawah berisi daftar ruangan; pilih satu untuk membuka lembar QR-nya. */
 function QrSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [rooms, setRooms] = useState<{ id: string; name: string }[] | null>(null);
+  const [desktop, setDesktop] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const sync = () => setDesktop(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     if (!open || rooms) return;
@@ -187,21 +235,25 @@ function QrSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
             role="dialog"
             aria-modal="true"
             aria-label="Pilih ruangan untuk QR jamaah"
-            className="fixed inset-x-0 bottom-0 z-50 rounded-t-[2rem] bg-white px-5 pt-3 shadow-lift"
-            style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "spring", stiffness: 380, damping: 36 }}
-            drag="y"
+            className={
+              desktop
+                ? "fixed left-1/2 top-[18vh] z-50 w-[26rem] -ml-[13rem] rounded-[1.75rem] bg-white p-6 shadow-lift"
+                : "fixed inset-x-0 bottom-0 z-50 rounded-t-[2rem] bg-white px-5 pt-3 shadow-lift"
+            }
+            style={desktop ? undefined : { paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
+            initial={desktop ? { opacity: 0, scale: 0.92, y: 16 } : { y: "100%" }}
+            animate={desktop ? { opacity: 1, scale: 1, y: 0 } : { y: 0 }}
+            exit={desktop ? { opacity: 0, scale: 0.95, y: 8 } : { y: "100%" }}
+            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+            drag={desktop ? false : "y"}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => {
-              if (info.offset.y > 90 || info.velocity.y > 500) onClose();
+              if (!desktop && (info.offset.y > 90 || info.velocity.y > 500)) onClose();
             }}
           >
-            <div className="mx-auto h-1.5 w-10 rounded-full bg-line" aria-hidden="true" />
-            <h2 className="mt-4 text-lg font-extrabold">QR untuk jamaah</h2>
+            {!desktop && <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" aria-hidden="true" />}
+            <h2 className="text-lg font-extrabold">QR untuk jamaah</h2>
             <p className="text-sm text-muted">Pilih ruangan, lalu cetak dan tempel di pintunya.</p>
             <ul className="mt-4 space-y-2">
               {rooms === null
@@ -215,7 +267,7 @@ function QrSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
                     >
                       <Link
                         href={`/dashboard/rooms/${r.id}/qr`}
-                        className="flex items-center gap-3 rounded-2xl bg-tile p-3 transition-colors active:bg-iris-soft"
+                        className="flex items-center gap-3 rounded-2xl bg-tile p-3 transition-colors hover:bg-iris-soft active:bg-iris-soft"
                       >
                         <span className="icon-tile bg-white text-iris shadow-card">
                           <IconQr width={20} height={20} />

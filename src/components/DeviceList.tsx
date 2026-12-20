@@ -127,7 +127,7 @@ export default function DeviceList({ initial }: { initial: DeviceView[] }) {
   const shown = devices.filter((d) => matches(d, filter));
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pt-6 sm:px-6 sm:pb-16 sm:pt-8">
+    <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 md:px-8 md:pt-8">
       <Stagger className="space-y-5">
         <Item>
           <h1 className="text-3xl font-extrabold tracking-tight">Perangkat</h1>
@@ -171,7 +171,7 @@ export default function DeviceList({ initial }: { initial: DeviceView[] }) {
           </div>
         </Item>
 
-        <motion.ul layout className="space-y-3">
+        <motion.ul layout className="grid gap-3 lg:grid-cols-2">
           <AnimatePresence mode="popLayout" initial={false}>
             {shown.map((d) => (
               <DeviceCard key={d.id} device={d} />

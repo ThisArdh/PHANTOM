@@ -15,7 +15,7 @@ export default function QrPrint({
   roomId: string;
 }) {
   return (
-    <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6 print:p-0">
+    <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 md:px-8 md:pt-8 print:p-0">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
           href={`/dashboard/rooms/${roomId}`}

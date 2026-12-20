@@ -391,10 +391,10 @@ export default function SettingsPanel({ data }: { data: SettingsPageData }) {
   const activeRecipients = data.recipients.filter((r) => r.active).length;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pt-6 sm:px-6 sm:pb-16 sm:pt-8">
-      <Stagger className="space-y-3">
-        {/* Kartu header gelap */}
-        <Item className="relative overflow-hidden rounded-[1.75rem] bg-ink p-6 text-white shadow-lift">
+    <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 md:px-8 md:pt-8">
+      <Stagger className="grid gap-3 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+        {/* Kartu header gelap — menempel di kiri pada layar lebar */}
+        <Item className="relative overflow-hidden rounded-[1.75rem] bg-ink p-6 text-white shadow-lift lg:sticky lg:top-8">
           <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-iris/40 blur-3xl" aria-hidden="true" />
           <div className="pointer-events-none absolute -bottom-20 left-10 h-40 w-40 rounded-full bg-rose/20 blur-3xl" aria-hidden="true" />
           <div className="relative flex items-center gap-4">
@@ -420,6 +420,7 @@ export default function SettingsPanel({ data }: { data: SettingsPageData }) {
           </dl>
         </Item>
 
+        <div className="space-y-3">
         {SETTING_GROUPS.map((g) => (
           <MenuSection
             key={g.id}
@@ -503,6 +504,7 @@ export default function SettingsPanel({ data }: { data: SettingsPageData }) {
         >
           <ExportSection />
         </MenuSection>
+        </div>
       </Stagger>
     </main>
   );

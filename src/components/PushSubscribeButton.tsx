@@ -79,7 +79,7 @@ export default function PushSubscribeButton() {
         title="Notifikasi di perangkat ini aktif. Klik untuk mematikan."
         aria-label="Matikan notifikasi di perangkat ini"
       >
-        <IconBell width={18} height={18} /> <span className="hidden sm:inline">Notifikasi aktif</span>
+        <IconBell width={18} height={18} /> <span className="hidden lg:inline">Notifikasi aktif</span>
       </button>
     );
   }
@@ -92,7 +92,7 @@ export default function PushSubscribeButton() {
       title="Terima notifikasi di perangkat ini"
       aria-label="Nyalakan notifikasi di perangkat ini"
     >
-      <IconBell width={18} height={18} /> <span className="hidden sm:inline">Nyalakan notifikasi</span>
+      <IconBell width={18} height={18} /> <span className="hidden lg:inline">Nyalakan notifikasi</span>
     </button>
   );
 }

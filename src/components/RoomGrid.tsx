@@ -400,7 +400,7 @@ export default function RoomGrid({ initial, userName }: { initial: DashboardData
   const clean = data.rooms.length - dirty;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pb-16 sm:pt-8">
+    <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 md:px-8 md:pt-8">
       <Stagger className="space-y-5">
         {/* Sapaan */}
         <Item className="flex flex-wrap items-end justify-between gap-4">

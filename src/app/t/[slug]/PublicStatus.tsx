@@ -64,8 +64,8 @@ export default function PublicStatus({
 }) {
   const v = VIEW[state] ?? VIEW.BERSIH;
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-8 pt-6">
-      <Stagger className="flex flex-1 flex-col">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col px-5 pb-8 pt-6 md:justify-center md:py-12">
+      <Stagger className="flex flex-1 flex-col md:flex-none">
         <Item className="flex items-center gap-2">
           <Mark className="h-8 w-8" />
           <span className="text-sm font-extrabold tracking-tight">PHANTOM</span>
@@ -102,7 +102,7 @@ export default function PublicStatus({
           {state !== "PEMELIHARAAN" && <ReportButton roomId={roomId} canReport={v.canReport} />}
         </Item>
 
-        <Item className="mt-auto pt-10 text-center text-xs text-faint">
+        <Item className="mt-auto pt-10 text-center text-xs text-faint md:mt-0">
           Dipantau PHANTOM untuk menjaga kebersihan masjid.
         </Item>
       </Stagger>

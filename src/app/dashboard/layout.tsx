@@ -4,7 +4,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <>
       <AppNav />
-      {children}
+      <div className="md:pl-20 lg:pl-64 print:pl-0">{children}</div>
     </>
   );
 }

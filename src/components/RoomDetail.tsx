@@ -416,7 +416,7 @@ export default function RoomDetail({ data }: { data: RoomDetailData }) {
   const passRate = verified.length > 0 ? verified.filter((c) => c.verify_result === "ok").length / verified.length : null;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 sm:pb-16">
+    <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 md:px-8 md:pt-8">
       <Stagger className="space-y-5">
         <Item className="flex flex-wrap items-center gap-4">
           <Link

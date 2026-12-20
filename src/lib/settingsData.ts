@@ -63,17 +63,23 @@ export interface RecipientRow {
 export interface SettingsPageData {
   values: Record<string, string>;
   recipients: RecipientRow[];
+  roomCount: number;
+  deviceCount: number;
 }
 
 export async function fetchSettingsData(supabase: SupabaseClient): Promise<SettingsPageData> {
-  const [settingsRes, recipientsRes] = await Promise.all([
+  const [settingsRes, recipientsRes, roomsRes, devicesRes] = await Promise.all([
     supabase.from("settings").select("key, value"),
     supabase.from("recipients").select("id, chat_id, name, role, active").order("name"),
+    supabase.from("rooms").select("id"),
+    supabase.from("devices").select("id").eq("active", true),
   ]);
   const values: Record<string, string> = {};
   for (const row of settingsRes.data ?? []) values[row.key] = row.value;
   return {
     values,
     recipients: (recipientsRes.data ?? []) as RecipientRow[],
+    roomCount: (roomsRes.data ?? []).length,
+    deviceCount: (devicesRes.data ?? []).length,
   };
 }

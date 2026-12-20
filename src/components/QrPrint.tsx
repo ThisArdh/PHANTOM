@@ -19,7 +19,7 @@ export default function QrPrint({
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
           href={`/dashboard/rooms/${roomId}`}
-          className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"
+          className="inline-flex items-center gap-2 rounded-full bg-white py-2 pl-3 pr-4 text-sm font-semibold shadow-card"
         >
           <IconArrowLeft /> {roomName}
         </Link>
@@ -33,7 +33,7 @@ export default function QrPrint({
       </p>
 
       {/* Lembar cetak: ukuran kira-kira A5 */}
-      <div className="mx-auto mt-8 flex max-w-sm flex-col items-center rounded-3xl border-2 border-ink bg-white px-8 pb-8 pt-7 text-center print:mt-0 print:border-[3px]">
+      <div className="mx-auto mt-8 flex max-w-sm flex-col items-center rounded-[2rem] bg-white px-8 pb-8 pt-7 text-center shadow-lift ring-1 ring-line print:mt-0 print:shadow-none print:ring-2 print:ring-ink">
         <div className="flex items-center gap-2">
           <Mark className="h-6 w-6" />
           <span className="text-sm font-extrabold tracking-tight">PHANTOM</span>
@@ -41,9 +41,9 @@ export default function QrPrint({
         <h1 className="mt-5 text-3xl font-extrabold tracking-tight">{roomName}</h1>
         <p className="mt-2 text-base text-muted">Toilet kotor? Pindai untuk melapor ke marbot.</p>
 
-        <div className="mt-6 rounded-2xl border border-line p-4">
-          <QRCodeSVG value={url} size={208} level="M" fgColor="#17302b" />
-        </div>
+        <div className="mt-6 rounded-3xl bg-iris-soft p-4"><div className="rounded-2xl bg-white p-3">
+          <QRCodeSVG value={url} size={200} level="M" fgColor="#1b1c3a" />
+        </div></div>
 
         <p className="mt-5 text-sm font-medium">Jagalah kebersihan, sebagian dari iman.</p>
         <p className="mt-3 break-all text-xs text-faint">{url}</p>

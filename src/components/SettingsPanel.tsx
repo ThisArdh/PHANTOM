@@ -1,22 +1,32 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useState, useTransition } from "react";
-import {
-  addRecipient,
-  deleteRecipient,
-  toggleRecipient,
-  upsertSetting,
-} from "@/app/actions";
+import { addRecipient, deleteRecipient, toggleRecipient, upsertSetting } from "@/app/actions";
 import {
   SETTING_DEFS,
   SETTING_GROUPS,
   type RecipientRow,
   type SettingDef,
+  type SettingGroup,
   type SettingsPageData,
 } from "@/lib/settingsData";
-import { IconCheck, IconDownload, IconPlus } from "./icons";
+import Mark from "./Mark";
+import { CountUp, Item, Stagger, spring } from "./motion";
+import {
+  IconBell,
+  IconBroom,
+  IconCheck,
+  IconChevronDown,
+  IconChip,
+  IconDownload,
+  IconMoon,
+  IconPlus,
+  IconUsers,
+} from "./icons";
 
-/** Satu baris pengaturan: label + penjelasan di kiri, isian + tombol simpan di kanan. */
+// ─── Baris isian ──────────────────────────────────────────────────────────────
+
 function FieldRow({
   id,
   label,
@@ -52,22 +62,30 @@ function FieldRow({
       }
       setSaved(local.trim());
       setFlash(true);
-      setTimeout(() => setFlash(false), 2000);
+      setTimeout(() => setFlash(false), 1800);
     });
   }
 
   return (
-    <div className="grid gap-x-6 gap-y-2 py-4 sm:grid-cols-[1fr_auto] sm:items-center">
+    <div className="grid gap-x-6 gap-y-2 py-3.5 sm:grid-cols-[1fr_auto] sm:items-center">
       <div>
-        <label htmlFor={`s-${id}`} className="font-medium">
+        <label htmlFor={`s-${id}`} className="text-sm font-semibold">
           {label}
         </label>
         {hint && <p className="mt-0.5 text-sm text-muted">{hint}</p>}
-        {error && (
-          <p role="alert" className="mt-1 text-sm text-clay">
-            {error}
-          </p>
-        )}
+        <AnimatePresence>
+          {error && (
+            <motion.p
+              role="alert"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="mt-1 text-sm text-clay"
+            >
+              {error}
+            </motion.p>
+          )}
+        </AnimatePresence>
       </div>
       <form
         className="flex items-center gap-2"
@@ -81,25 +99,41 @@ function FieldRow({
             id={`s-${id}`}
             value={local}
             onChange={(e) => setLocal(e.target.value)}
-            className={`field ${wide ? "w-40" : "w-32"} ${unit ? "pr-16" : ""}`}
+            className={`field ${wide ? "w-44" : "w-36"} ${unit ? "pr-16" : ""}`}
             {...inputProps}
           />
           {unit && (
-            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-faint">
+            <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-faint">
               {unit}
             </span>
           )}
         </div>
-        <div className="w-24">
-          {dirty ? (
-            <button type="submit" disabled={pending} className="btn-primary w-full">
-              {pending ? "Menyimpan…" : "Simpan"}
-            </button>
-          ) : flash ? (
-            <span className="flex items-center gap-1 text-sm font-medium text-jade">
-              <IconCheck /> Tersimpan
-            </span>
-          ) : null}
+        <div className="w-[6.5rem]">
+          <AnimatePresence mode="wait" initial={false}>
+            {dirty ? (
+              <motion.button
+                key="save"
+                type="submit"
+                disabled={pending}
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.85 }}
+                className="btn-primary w-full"
+              >
+                {pending ? "Menyimpan…" : "Simpan"}
+              </motion.button>
+            ) : flash ? (
+              <motion.span
+                key="ok"
+                initial={{ opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                className="flex items-center gap-1 text-sm font-semibold text-jade"
+              >
+                <IconCheck /> Tersimpan
+              </motion.span>
+            ) : null}
+          </AnimatePresence>
         </div>
       </form>
     </div>
@@ -119,81 +153,143 @@ function NumberRow({ def, value }: { def: SettingDef; value: string }) {
   );
 }
 
-function Section({
+// ─── Menu lipat ───────────────────────────────────────────────────────────────
+
+function MenuSection({
+  icon,
+  tone,
   title,
   intro,
+  badge,
+  open,
+  onToggle,
   children,
 }: {
+  icon: React.ReactNode;
+  tone: string;
   title: string;
-  intro?: string;
+  intro: string;
+  badge?: string;
+  open: boolean;
+  onToggle: () => void;
   children: React.ReactNode;
 }) {
   return (
-    <section className="grid gap-x-10 gap-y-2 border-t border-line py-8 md:grid-cols-[16rem_1fr]">
-      <div>
-        <h2 className="text-lg font-bold leading-snug">{title}</h2>
-        {intro && <p className="mt-1.5 text-sm text-muted">{intro}</p>}
-      </div>
-      <div className="min-w-0">{children}</div>
-    </section>
+    <Item className="card overflow-hidden">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-tile/60 sm:p-5"
+      >
+        <span className={`icon-tile ${tone}`}>{icon}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold">{title}</span>
+          <span className="block truncate text-sm text-muted">{intro}</span>
+        </span>
+        {badge && <span className="chip bg-iris-soft text-iris">{badge}</span>}
+        <motion.span animate={{ rotate: open ? 180 : 0 }} transition={spring} className="text-faint">
+          <IconChevronDown width={20} height={20} />
+        </motion.span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            key="body"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 260, damping: 32 }}
+          >
+            <div className="border-t border-line px-4 pb-4 sm:px-5 sm:pl-[4.75rem]">{children}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </Item>
+  );
+}
+
+// ─── Penerima ─────────────────────────────────────────────────────────────────
+
+function Switch({ on, disabled, label, onChange }: { on: boolean; disabled?: boolean; label: string; onChange: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onChange}
+      className={`relative flex h-7 w-12 items-center rounded-full p-0.5 transition-colors duration-300 disabled:opacity-50 ${
+        on ? "bg-iris" : "bg-line"
+      } ${on ? "justify-end" : "justify-start"}`}
+    >
+      <motion.span layout transition={{ type: "spring", stiffness: 600, damping: 32 }} className="h-6 w-6 rounded-full bg-white shadow" />
+    </button>
   );
 }
 
 function RecipientItem({ r }: { r: RecipientRow }) {
   const [pending, start] = useTransition();
+  const [active, setActive] = useState(r.active);
   const [error, setError] = useState<string | null>(null);
 
-  function run(fn: () => Promise<unknown>) {
+  function run(fn: () => Promise<unknown>, rollback?: () => void) {
     setError(null);
     start(async () => {
       try {
         await fn();
       } catch (err) {
+        rollback?.();
         setError((err as Error).message);
       }
     });
   }
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
+    <motion.li
+      layout
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, x: 30 }}
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3"
+    >
+      <span
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-bold ${
+          r.role === "marbot" ? "bg-saffron-soft text-saffron-deep" : "bg-iris-soft text-iris"
+        }`}
+        aria-hidden="true"
+      >
+        {r.name.trim().charAt(0).toUpperCase()}
+      </span>
       <div className="min-w-0 flex-1">
-        <p className={`font-medium ${r.active ? "" : "text-muted"}`}>{r.name}</p>
-        <p className="text-sm text-faint">
+        <p className={`font-semibold ${active ? "" : "text-muted"}`}>{r.name}</p>
+        <p className="text-xs text-faint">
           {r.role === "marbot" ? "Marbot" : "Pengurus"}, chat ID {r.chat_id}
         </p>
         {error && <p className="text-sm text-clay">{error}</p>}
       </div>
-      <div className="flex items-center gap-2 text-sm text-muted">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={r.active}
-          aria-label={`Kirim notifikasi ke ${r.name}`}
-          disabled={pending}
-          onClick={() => run(() => toggleRecipient(r.id, !r.active))}
-          className={`relative h-6 w-10 rounded-full transition-colors disabled:opacity-50 ${
-            r.active ? "bg-jade" : "bg-line"
-          }`}
-        >
-          <span
-            className={`absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
-              r.active ? "translate-x-[18px]" : "translate-x-0.5"
-            }`}
-          />
-        </button>
-        <span className="w-16">{r.active ? "Menerima" : "Dijeda"}</span>
-      </div>
+      <Switch
+        on={active}
+        disabled={pending}
+        label={`Kirim notifikasi ke ${r.name}`}
+        onChange={() => {
+          const next = !active;
+          setActive(next);
+          run(() => toggleRecipient(r.id, next), () => setActive(!next));
+        }}
+      />
       <button
         type="button"
         onClick={() => {
           if (confirm(`Hapus ${r.name} dari daftar penerima?`)) run(() => deleteRecipient(r.id));
         }}
         disabled={pending}
-        className="rounded-md px-2 py-1 text-sm text-muted hover:bg-clay-soft hover:text-clay"
+        className="rounded-xl px-2.5 py-1.5 text-sm font-medium text-muted transition-colors hover:bg-clay-soft hover:text-clay"
       >
         Hapus
       </button>
-    </li>
+    </motion.li>
   );
 }
 
@@ -216,8 +312,8 @@ function AddRecipientForm() {
   }
 
   return (
-    <form key={key} action={handleSubmit} className="mt-4 rounded-xl bg-tile p-4">
-      <p className="font-medium">Tambah penerima</p>
+    <form key={key} action={handleSubmit} className="mt-3 rounded-2xl bg-tile p-4">
+      <p className="text-sm font-semibold">Tambah penerima</p>
       <p className="mt-0.5 text-sm text-muted">
         Minta orangnya mengirim pesan ke bot dulu, lalu ambil chat ID-nya dari @userinfobot.
       </p>
@@ -256,7 +352,7 @@ function ExportSection() {
   const [to, setTo] = useState(today);
 
   return (
-    <div className="flex flex-wrap items-end gap-3">
+    <div className="flex flex-wrap items-end gap-3 pt-4">
       <div>
         <label htmlFor="exp-from" className="mb-1 block text-sm text-muted">
           Dari
@@ -279,18 +375,61 @@ function ExportSection() {
   );
 }
 
+// ─── Halaman ──────────────────────────────────────────────────────────────────
+
+const GROUP_STYLE: Record<SettingGroup, { icon: React.ReactNode; tone: string }> = {
+  kotor: { icon: <IconBroom width={20} height={20} />, tone: "bg-saffron-soft text-saffron" },
+  notif: { icon: <IconBell width={20} height={20} />, tone: "bg-iris-soft text-iris" },
+  sholat: { icon: <IconMoon width={20} height={20} />, tone: "bg-water-soft text-water" },
+  perangkat: { icon: <IconChip width={20} height={20} />, tone: "bg-jade-soft text-jade" },
+};
+
 export default function SettingsPanel({ data }: { data: SettingsPageData }) {
   const v = data.values;
-  return (
-    <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-      <h1 className="text-3xl font-extrabold tracking-tight">Pengaturan</h1>
-      <p className="mt-2 max-w-prose text-sm text-muted">
-        Perubahan berlaku pada pembacaan sensor berikutnya, biasanya dalam beberapa menit.
-      </p>
+  const [open, setOpen] = useState<string | null>("kotor");
+  const toggle = (id: string) => setOpen((cur) => (cur === id ? null : id));
+  const activeRecipients = data.recipients.filter((r) => r.active).length;
 
-      <div className="mt-8">
+  return (
+    <main className="mx-auto max-w-3xl px-4 pt-6 sm:px-6 sm:pb-16 sm:pt-8">
+      <Stagger className="space-y-3">
+        {/* Kartu header gelap */}
+        <Item className="relative overflow-hidden rounded-[1.75rem] bg-ink p-6 text-white shadow-lift">
+          <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-iris/40 blur-3xl" aria-hidden="true" />
+          <div className="pointer-events-none absolute -bottom-20 left-10 h-40 w-40 rounded-full bg-rose/20 blur-3xl" aria-hidden="true" />
+          <div className="relative flex items-center gap-4">
+            <Mark className="h-14 w-14" />
+            <div>
+              <h1 className="text-2xl font-extrabold tracking-tight">Pengaturan</h1>
+              <p className="text-sm text-white/60">Berlaku pada pembacaan sensor berikutnya.</p>
+            </div>
+          </div>
+          <dl className="relative mt-6 grid grid-cols-3 divide-x divide-white/10 rounded-2xl bg-white/[0.07] py-3 text-center">
+            {[
+              { label: "Ruangan", value: data.roomCount },
+              { label: "Perangkat", value: data.deviceCount },
+              { label: "Penerima aktif", value: activeRecipients },
+            ].map((s) => (
+              <div key={s.label}>
+                <dd className="text-2xl font-extrabold">
+                  <CountUp value={s.value} />
+                </dd>
+                <dt className="text-xs text-white/60">{s.label}</dt>
+              </div>
+            ))}
+          </dl>
+        </Item>
+
         {SETTING_GROUPS.map((g) => (
-          <Section key={g.id} title={g.title} intro={g.intro}>
+          <MenuSection
+            key={g.id}
+            icon={GROUP_STYLE[g.id].icon}
+            tone={GROUP_STYLE[g.id].tone}
+            title={g.title}
+            intro={g.intro}
+            open={open === g.id}
+            onToggle={() => toggle(g.id)}
+          >
             <div className="divide-y divide-line">
               {g.id === "sholat" && (
                 <>
@@ -322,31 +461,49 @@ export default function SettingsPanel({ data }: { data: SettingsPageData }) {
                 <NumberRow key={def.key} def={def} value={v[def.key] ?? ""} />
               ))}
             </div>
-          </Section>
+          </MenuSection>
         ))}
 
-        <Section
+        <MenuSection
+          icon={<IconUsers width={20} height={20} />}
+          tone="bg-rose-soft text-rose"
           title="Penerima Telegram"
-          intro="Marbot menerima permintaan pembersihan dan insiden fisik. Pengurus menerima laporan perangkat offline dan rekap mingguan."
+          intro="Siapa yang menerima notifikasi"
+          badge={`${data.recipients.length}`}
+          open={open === "penerima"}
+          onToggle={() => toggle("penerima")}
         >
+          <p className="pt-3 text-sm text-muted">
+            Marbot menerima permintaan pembersihan dan insiden fisik. Pengurus menerima laporan perangkat offline dan
+            rekap mingguan.
+          </p>
           {data.recipients.length === 0 ? (
             <p className="py-3 text-sm text-muted">
               Belum ada penerima. Tambahkan minimal satu marbot supaya notifikasi terkirim.
             </p>
           ) : (
             <ul className="divide-y divide-line">
-              {data.recipients.map((r) => (
-                <RecipientItem key={r.id} r={r} />
-              ))}
+              <AnimatePresence initial={false}>
+                {data.recipients.map((r) => (
+                  <RecipientItem key={r.id} r={r} />
+                ))}
+              </AnimatePresence>
             </ul>
           )}
           <AddRecipientForm />
-        </Section>
+        </MenuSection>
 
-        <Section title="Unduh data" intro="Berkas CSV untuk dibuka di Excel atau Google Sheets.">
+        <MenuSection
+          icon={<IconDownload width={20} height={20} />}
+          tone="bg-tile text-muted"
+          title="Unduh data"
+          intro="CSV untuk Excel atau Google Sheets"
+          open={open === "unduh"}
+          onToggle={() => toggle("unduh")}
+        >
           <ExportSection />
-        </Section>
-      </div>
+        </MenuSection>
+      </Stagger>
     </main>
   );
 }

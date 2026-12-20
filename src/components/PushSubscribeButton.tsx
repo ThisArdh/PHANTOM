@@ -75,11 +75,11 @@ export default function PushSubscribeButton() {
     return (
       <button
         onClick={handleUnsubscribe}
-        className="flex items-center gap-1.5 rounded-md bg-jade-soft px-2.5 py-1.5 text-sm font-medium text-jade-deep hover:bg-jade-soft/70"
+        className="flex h-10 items-center gap-2 rounded-full bg-iris-soft px-3 text-sm font-semibold text-iris transition-transform active:scale-95"
         title="Notifikasi di perangkat ini aktif. Klik untuk mematikan."
         aria-label="Matikan notifikasi di perangkat ini"
       >
-        <IconBell /> <span className="hidden sm:inline">Notifikasi aktif</span>
+        <IconBell width={18} height={18} /> <span className="hidden sm:inline">Notifikasi aktif</span>
       </button>
     );
   }
@@ -88,11 +88,11 @@ export default function PushSubscribeButton() {
     <button
       onClick={handleSubscribe}
       disabled={status === "loading"}
-      className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-tile hover:text-ink disabled:opacity-50"
+      className="flex h-10 items-center gap-2 rounded-full bg-white px-3 text-sm font-semibold text-muted shadow-card transition-[color,transform] hover:text-ink active:scale-95 disabled:opacity-50"
       title="Terima notifikasi di perangkat ini"
       aria-label="Nyalakan notifikasi di perangkat ini"
     >
-      <IconBell /> <span className="hidden sm:inline">Nyalakan notifikasi</span>
+      <IconBell width={18} height={18} /> <span className="hidden sm:inline">Nyalakan notifikasi</span>
     </button>
   );
 }

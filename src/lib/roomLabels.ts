@@ -19,9 +19,9 @@ export const STATE_HINT: Record<RoomState, string> = {
 /** Kelas warna: teks, latar lembut, dan rel (garis tebal) per status. */
 export const STATE_TONE: Record<RoomState, { text: string; soft: string; rail: string; dot: string }> = {
   BERSIH: { text: "text-jade-deep", soft: "bg-jade-soft", rail: "bg-jade", dot: "bg-jade" },
-  PERLU_DIBERSIHKAN: { text: "text-saffron", soft: "bg-saffron-soft", rail: "bg-saffron", dot: "bg-saffron" },
-  MENUNGGU_KONFIRMASI: { text: "text-saffron", soft: "bg-saffron-soft", rail: "bg-saffron", dot: "bg-saffron" },
-  VERIFIKASI: { text: "text-water", soft: "bg-water-soft", rail: "bg-water", dot: "bg-water" },
+  PERLU_DIBERSIHKAN: { text: "text-saffron-deep", soft: "bg-saffron-soft", rail: "bg-saffron", dot: "bg-saffron" },
+  MENUNGGU_KONFIRMASI: { text: "text-saffron-deep", soft: "bg-saffron-soft", rail: "bg-saffron", dot: "bg-saffron" },
+  VERIFIKASI: { text: "text-iris", soft: "bg-iris-soft", rail: "bg-iris", dot: "bg-iris" },
 };
 
 export const INCIDENT_LABEL: Record<string, string> = {
@@ -34,3 +34,11 @@ export const INCIDENT_LABEL: Record<string, string> = {
 
 /** Insiden yang butuh tindakan fisik segera. */
 export const URGENT_INCIDENTS = new Set(["flood", "water_low"]);
+
+/** Warna CSS (variabel tema) per status, untuk SVG/ring/batang. */
+export const STATE_COLOR: Record<RoomState, string> = {
+  BERSIH: "var(--color-jade)",
+  PERLU_DIBERSIHKAN: "var(--color-saffron)",
+  MENUNGGU_KONFIRMASI: "var(--color-saffron)",
+  VERIFIKASI: "var(--color-iris)",
+};

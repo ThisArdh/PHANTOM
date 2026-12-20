@@ -5,7 +5,13 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { needsReminder, needsVerification, shouldSendHeld } from "../_shared/cleaningLogic.ts";
 import { escMd, sendTelegramMessage } from "../_shared/telegram.ts";
 import { evaluateIncident, isDeviceOffline } from "../_shared/incidentLogic.ts";
-import { isPrayerWindow, isFridayReminderDue, parseTimeToMs } from "../_shared/prayerLogic.ts";
+import {
+  formatLocalHHMM,
+  isFridayReminderDue,
+  isPrayerWindow,
+  localDateStr,
+  parseTimeToMs,
+} from "../_shared/prayerLogic.ts";
 import { isInCalibration } from "../_shared/calibrationLogic.ts";
 import { sendPushToAll } from "../_shared/webPush.ts";
 
@@ -64,14 +70,15 @@ async function getPrayerTimesMs(
   nowMs: number,
   s: Record<string, string>,
 ): Promise<number[]> {
-  const todayStr = new Date(nowMs).toISOString().slice(0, 10);
+  // Tanggal LOKAL masjid — prayer_times disimpan per tanggal lokal (lihat cron-daily).
+  const offset = Number(s.prayer_utc_offset ?? 7);
+  const todayStr = localDateStr(nowMs, offset);
   const { data } = await admin
     .from("prayer_times")
     .select("fajr, dhuhr, asr, maghrib, isha")
     .eq("date", todayStr)
     .maybeSingle();
   if (!data) return [];
-  const offset = Number(s.prayer_utc_offset ?? 7);
   return [data.fajr, data.dhuhr, data.asr, data.maghrib, data.isha]
     .map((t) => parseTimeToMs(t, todayStr, offset));
 }
@@ -81,6 +88,7 @@ async function getPrayerTimesMs(
 async function runHeldNotifications(nowMs: number) {
   const s = await getSettings();
   const maxHoldMinutes = Number(s.max_hold_minutes ?? 60);
+  const pirBusyThreshold = Number(s.pir_busy_threshold ?? 0);
   const token = await getToken();
   if (!token) return;
 
@@ -99,7 +107,7 @@ async function runHeldNotifications(nowMs: number) {
 
   for (const c of held ?? []) {
     // Ambil pir_count terbaru dari reading terakhir ruangan ini.
-    const room = c.rooms as { id: string; name: string; calibration_until: string | null } | null;
+    const room = c.rooms as unknown as { id: string; name: string; calibration_until: string | null } | null;
     if (!room) continue;
 
     if (isInCalibration(room.calibration_until, nowMs)) continue;
@@ -131,6 +139,7 @@ async function runHeldNotifications(nowMs: number) {
       pirCount: latestPir,
       nowMs,
       maxHoldMinutes,
+      pirBusyThreshold,
     });
 
     if (!gate.send) continue;
@@ -185,7 +194,7 @@ async function runReminders(nowMs: number) {
   for (const c of pendingCleanings ?? []) {
     if (!needsReminder(c.notified_at, c.reminded_at, nowMs, reminderMinutes)) continue;
 
-    const roomData = c.rooms as { name: string; calibration_until: string | null } | null;
+    const roomData = c.rooms as unknown as { name: string; calibration_until: string | null } | null;
     if (isInCalibration(roomData?.calibration_until ?? null, nowMs)) continue;
 
     const roomName = roomData?.name ?? "Ruangan";
@@ -238,7 +247,7 @@ async function runVerifications(nowMs: number) {
   for (const c of pendingVerifs ?? []) {
     if (!needsVerification(c.verify_due_at, c.verify_result, nowMs)) continue;
 
-    const room = c.rooms as { id: string; name: string; state: string } | null;
+    const room = c.rooms as unknown as { id: string; name: string; state: string } | null;
     if (!room) continue;
 
     // Ambil VOC terbaru untuk ruangan ini.
@@ -275,9 +284,27 @@ async function runVerifications(nowMs: number) {
         .update({ verify_result: "fail" })
         .eq("id", c.id);
 
+      // Buka siklus pembersihan BARU. Cleaning lama sudah ber-confirmed_at sehingga
+      // tombol "Sudah Dibersihkan" yang merujuk id lama akan diabaikan webhook —
+      // tanpa record baru ruangan macet di PERLU_DIBERSIHKAN selamanya.
+      const nowIso = new Date(nowMs).toISOString();
+      const { data: retry, error: retryErr } = await admin
+        .from("cleanings")
+        .insert({
+          room_id: room.id,
+          reason: `Bau masih terdeteksi setelah dibersihkan (VOC: ${latestVoc})`,
+          notified_at: nowIso,
+        })
+        .select("id")
+        .single();
+      if (retryErr || !retry) {
+        console.error("Gagal membuat cleaning ulang:", retryErr);
+        continue;
+      }
+
       await admin
         .from("rooms")
-        .update({ state: "PERLU_DIBERSIHKAN", state_changed_at: new Date(nowMs).toISOString() })
+        .update({ state: "PERLU_DIBERSIHKAN", state_changed_at: nowIso })
         .eq("id", room.id);
 
       if (token) {
@@ -286,22 +313,25 @@ async function runVerifications(nowMs: number) {
           .select("chat_id")
           .eq("active", true);
 
+        const notifyLog: Array<{ chat_id: string; message_id: number }> = [];
         for (const r of recipients ?? []) {
           try {
-            await sendTelegramMessage(
+            const sent = await sendTelegramMessage(
               token,
               r.chat_id,
-              `⚠️ *${escMd(room.name)}* — bau masih terdeteksi\\!\n\nVOC: ${latestVoc} \\(ambang: ${vocThreshold}\\)\\. Mohon periksa kembali\\.`,
+              `⚠️ *${escMd(room.name)}* — bau masih terdeteksi\\!\n\nVOC: ${escMd(String(latestVoc))} \\(ambang: ${escMd(String(vocThreshold))}\\)\\. Mohon periksa kembali\\.`,
               {
                 inline_keyboard: [[
-                  { text: "✅ Sudah Dibersihkan", callback_data: `clean:${c.id}` },
+                  { text: "✅ Sudah Dibersihkan", callback_data: `clean:${retry.id}` },
                 ]],
               },
             );
+            notifyLog.push(sent);
           } catch (err) {
             console.error("Gagal kirim verifikasi gagal:", err);
           }
         }
+        await admin.from("cleanings").update({ notify_log: notifyLog }).eq("id", retry.id);
       }
     }
   }
@@ -378,13 +408,13 @@ async function runFridayReminder(nowMs: number) {
   const reminderMs = Number(s.prayer_friday_reminder_minutes ?? 45) * 60_000;
   const windowMs = 5 * 60_000; // window = 1 siklus cron-tick
 
-  const nowDate = new Date(nowMs);
-  const isFriday = nowDate.getUTCDay() === 5;
+  const offset = Number(s.prayer_utc_offset ?? 7);
+  const todayStr = localDateStr(nowMs, offset);
+  const isFriday = new Date(`${todayStr}T00:00:00Z`).getUTCDay() === 5;
 
   if (!isFridayReminderDue(dhuhrMs, nowMs, isFriday, reminderMs, windowMs)) return;
 
   // Cegah pengiriman ganda dalam hari yang sama.
-  const todayStr = nowDate.toISOString().slice(0, 10);
   if ((s.friday_reminder_last_date ?? "") === todayStr) return;
 
   const { data: recipients } = await admin
@@ -394,7 +424,7 @@ async function runFridayReminder(nowMs: number) {
     .eq("role", "marbot");
 
   const text =
-    `🕌 *Pengingat Jumat* — Dzuhur sekitar ${new Date(dhuhrMs).toISOString().slice(11, 16)} WIB\\.\n\nMohon pastikan toilet sudah bersih dan air cukup sebelum sholat Jumat\\.`;
+    `🕌 *Pengingat Jumat* — Dzuhur sekitar ${formatLocalHHMM(dhuhrMs, offset)} WIB\\.\n\nMohon pastikan toilet sudah bersih dan air cukup sebelum sholat Jumat\\.`;
 
   for (const r of recipients ?? []) {
     try {

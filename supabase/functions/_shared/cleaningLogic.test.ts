@@ -104,3 +104,18 @@ describe("needsVerification", () => {
     expect(needsVerification(null, null, NOW)).toBe(false);
   });
 });
+
+describe("shouldSendHeld — ambang PIR dari settings", () => {
+  const NOW = new Date("2026-06-13T10:00:00Z").getTime();
+  const HELD_10 = new Date(NOW - 10 * 60_000).toISOString();
+  it("pir 2 dengan ambang 3 → dianggap sepi, kirim", () => {
+    expect(
+      shouldSendHeld({ heldSince: HELD_10, pirCount: 2, nowMs: NOW, maxHoldMinutes: 60, pirBusyThreshold: 3 }),
+    ).toEqual({ send: true, reason: "empty" });
+  });
+  it("pir 4 dengan ambang 3 → masih ramai", () => {
+    expect(
+      shouldSendHeld({ heldSince: HELD_10, pirCount: 4, nowMs: NOW, maxHoldMinutes: 60, pirBusyThreshold: 3 }),
+    ).toEqual({ send: false, reason: "still_busy" });
+  });
+});

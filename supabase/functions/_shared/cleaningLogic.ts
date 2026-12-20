@@ -24,9 +24,11 @@ export function shouldSendHeld(params: {
   pirCount: number | null;
   nowMs: number;
   maxHoldMinutes: number;
+  /** pir_count > nilai ini → ramai (setting pir_busy_threshold, default 0). */
+  pirBusyThreshold?: number;
 }): { send: boolean; reason: "empty" | "timeout" | "still_busy" } {
-  const { heldSince, pirCount, nowMs, maxHoldMinutes } = params;
-  const isBusy = pirCount !== null && pirCount > 0;
+  const { heldSince, pirCount, nowMs, maxHoldMinutes, pirBusyThreshold = 0 } = params;
+  const isBusy = pirCount !== null && pirCount > pirBusyThreshold;
   if (!isBusy) return { send: true, reason: "empty" };
   const heldMinutes = (nowMs - new Date(heldSince).getTime()) / 60_000;
   if (heldMinutes >= maxHoldMinutes) return { send: true, reason: "timeout" };

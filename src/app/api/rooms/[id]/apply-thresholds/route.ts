@@ -8,8 +8,8 @@ interface Params { params: Promise<{ id: string }> }
 // Body: { vocThreshold: number, usageThreshold: number }
 export async function POST(req: NextRequest, { params: _params }: Params) {
   const supabase = await createClient();
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   let body: { vocThreshold?: number; usageThreshold?: number };
   try {
@@ -18,7 +18,8 @@ export async function POST(req: NextRequest, { params: _params }: Params) {
     return NextResponse.json({ error: "body tidak valid" }, { status: 400 });
   }
 
-  if (!body.vocThreshold || !body.usageThreshold) {
+  const isPositive = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  if (!isPositive(body.vocThreshold) || !isPositive(body.usageThreshold)) {
     return NextResponse.json({ error: "vocThreshold dan usageThreshold wajib diisi" }, { status: 400 });
   }
 

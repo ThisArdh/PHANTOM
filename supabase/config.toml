@@ -12,3 +12,11 @@ verify_jwt = false
 
 [functions.cron-tick]
 verify_jwt = false
+
+# cron-daily & cron-weekly diautentikasi dengan header `Authorization: Bearer <CRON_SECRET>`.
+# CRON_SECRET bukan JWT, jadi verifikasi JWT gateway harus dimatikan agar tidak selalu 401.
+[functions.cron-daily]
+verify_jwt = false
+
+[functions.cron-weekly]
+verify_jwt = false

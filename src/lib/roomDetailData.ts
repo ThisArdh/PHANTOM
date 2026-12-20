@@ -63,7 +63,14 @@ export async function fetchRoomDetail(
   if (!room) return null;
   const device = deviceRes.data as DeviceRow | null;
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  // prayer_times disimpan per tanggal LOKAL masjid (lihat cron-daily) — bukan tanggal UTC.
+  const { data: offsetRow } = await supabase
+    .from("settings")
+    .select("value")
+    .eq("key", "prayer_utc_offset")
+    .maybeSingle();
+  const utcOffset = Number(offsetRow?.value ?? 7);
+  const todayStr = new Date(Date.now() + utcOffset * 3_600_000).toISOString().slice(0, 10);
   const [readingsRes, stallsRes, cleaningsRes, incidentsRes, prayerRes] = await Promise.all([
     device
       ? supabase

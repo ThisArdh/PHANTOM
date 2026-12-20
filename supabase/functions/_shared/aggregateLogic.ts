@@ -78,3 +78,34 @@ export function formatWeeklyReport(params: WeeklyReportParams): string {
 
   return [header, roomLines, incLines].join("\n");
 }
+
+export interface CumulativeSample {
+  stall_id: string;
+  seq: number;
+  cumulative_count: number;
+}
+
+/**
+ * Pemakaian dalam suatu rentang dari counter KUMULATIF per bilik.
+ * Counter perangkat terus naik sejak boot, jadi jumlah nilai mentah BUKAN pemakaian
+ * harian. Yang dihitung: jumlah selisih positif antar sampel berurutan (urut seq) per bilik.
+ * Bila counter turun (perangkat reboot → mulai dari 0), nilai baru dihitung sebagai
+ * pemakaian sejak reboot.
+ */
+export function usageFromCumulative(samples: CumulativeSample[]): number {
+  const byStall = new Map<string, CumulativeSample[]>();
+  for (const s of samples) {
+    const list = byStall.get(s.stall_id) ?? [];
+    list.push(s);
+    byStall.set(s.stall_id, list);
+  }
+  let total = 0;
+  for (const list of byStall.values()) {
+    list.sort((a, b) => a.seq - b.seq);
+    for (let i = 1; i < list.length; i++) {
+      const delta = list[i].cumulative_count - list[i - 1].cumulative_count;
+      total += delta >= 0 ? delta : list[i].cumulative_count;
+    }
+  }
+  return total;
+}

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { hashVisitor, isRoomCoolingDown, isVisitorCoolingDown } from "@/lib/reportLogic";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function escMd(text: string): string {
   return text.replace(/[_*[\]()~`>#+\-=|{}.!\\]/g, "\\$&");
 }
@@ -43,8 +45,8 @@ export async function POST(req: NextRequest) {
   }
 
   const { roomId } = body;
-  if (!roomId) {
-    return NextResponse.json({ error: "roomId wajib" }, { status: 400 });
+  if (typeof roomId !== "string" || !UUID_RE.test(roomId)) {
+    return NextResponse.json({ error: "roomId tidak valid" }, { status: 400 });
   }
 
   const ip =
@@ -56,6 +58,15 @@ export async function POST(req: NextRequest) {
 
   const supabase = createServiceClient();
   const nowMs = Date.now();
+
+  const { data: room } = await supabase
+    .from("rooms")
+    .select("name")
+    .eq("id", roomId)
+    .maybeSingle();
+  if (!room) {
+    return NextResponse.json({ error: "ruangan tidak ditemukan" }, { status: 404 });
+  }
 
   const { data: settingsRows } = await supabase.from("settings").select("key, value");
   const s: Record<string, string> = {};
@@ -91,9 +102,12 @@ export async function POST(req: NextRequest) {
   }
 
   // Record the report
-  await supabase
+  const { error: insertError } = await supabase
     .from("jamaah_reports")
     .insert({ room_id: roomId, visitor_hash: visitorHash });
+  if (insertError) {
+    return NextResponse.json({ error: "gagal menyimpan laporan" }, { status: 500 });
+  }
 
   // Open incident (one per report — partial unique index allows NULLs on device_id)
   await supabase
@@ -103,14 +117,7 @@ export async function POST(req: NextRequest) {
   // Send Telegram
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (token) {
-    const { data: room } = await supabase
-      .from("rooms")
-      .select("name")
-      .eq("id", roomId)
-      .maybeSingle();
-    if (room?.name) {
-      await notifyTelegram(token, room.name);
-    }
+    await notifyTelegram(token, room.name);
   }
 
   return NextResponse.json({ message: "ok" });

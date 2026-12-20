@@ -9,7 +9,7 @@ import { validatePayload } from "../_shared/contract.ts";
 import { evaluateDirty, type DirtyRules } from "../_shared/rules.ts";
 import { escMd, sendTelegramMessage } from "../_shared/telegram.ts";
 import { shouldSendHeld } from "../_shared/cleaningLogic.ts";
-import { isPrayerWindow, parseTimeToMs } from "../_shared/prayerLogic.ts";
+import { isPrayerWindow, localDateStr, parseTimeToMs } from "../_shared/prayerLogic.ts";
 import {
   evaluateIncident,
   isBatteryLow,
@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
 
   const { data: device } = await admin
     .from("devices")
-    .select("id, room_id, kind, active")
+    .select("id, room_id, kind, name, active")
     .eq("api_key", key)
     .maybeSingle();
 
@@ -207,13 +207,14 @@ async function evaluateDirtyAndNotify(
   const isBusy = pirCount !== null && pirCount > pirBusyThreshold;
 
   // Cek jendela waktu sholat — tahan notif seperti gerbang ramai.
-  const todayStr = now.toISOString().slice(0, 10);
+  // Tanggal LOKAL masjid (bukan UTC) agar jadwal Subuh dini hari tidak salah hari.
+  const prayerOffset = Number(s.prayer_utc_offset ?? 7);
+  const todayStr = localDateStr(now.getTime(), prayerOffset);
   const { data: prayerRow } = await admin
     .from("prayer_times")
     .select("fajr, dhuhr, asr, maghrib, isha")
     .eq("date", todayStr)
     .maybeSingle();
-  const prayerOffset = Number(s.prayer_utc_offset ?? 7);
   const prayerTimesMs = prayerRow
     ? [prayerRow.fajr, prayerRow.dhuhr, prayerRow.asr, prayerRow.maghrib, prayerRow.isha]
         .map((t) => parseTimeToMs(t, todayStr, prayerOffset))

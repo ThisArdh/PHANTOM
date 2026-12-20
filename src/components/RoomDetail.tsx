@@ -194,30 +194,28 @@ function CalibrationPanel({ roomId, calibrationUntil, suggestion }: {
         </div>
       ) : (
         <div className="space-y-2">
-          {!calibrationUntil && (
-            <p className="text-xs text-violet-700">
-              Aktifkan mode kalibrasi untuk mengumpulkan data dasar tanpa notifikasi kotor.
-            </p>
-          )}
-          {!calibrationUntil && (
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-violet-700">Durasi:</label>
-              <select
-                value={days}
-                onChange={(e) => setDays(Number(e.target.value))}
-                className="rounded border border-violet-300 bg-white px-2 py-1 text-xs"
-              >
-                {[7, 14, 21, 30].map(d => <option key={d} value={d}>{d} hari</option>)}
-              </select>
-              <button
-                onClick={handleStart}
-                disabled={busy}
-                className="rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-800 disabled:opacity-50"
-              >
-                Mulai Kalibrasi
-              </button>
-            </div>
-          )}
+          <p className="text-xs text-violet-700">
+            {calibrationUntil
+              ? `Kalibrasi terakhir selesai ${new Date(calibrationUntil).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}. Mulai lagi bila pola pemakaian berubah.`
+              : "Aktifkan mode kalibrasi untuk mengumpulkan data dasar tanpa notifikasi kotor."}
+          </p>
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-violet-700">Durasi:</label>
+            <select
+              value={days}
+              onChange={(e) => setDays(Number(e.target.value))}
+              className="rounded border border-violet-300 bg-white px-2 py-1 text-xs"
+            >
+              {[7, 14, 21, 30].map(d => <option key={d} value={d}>{d} hari</option>)}
+            </select>
+            <button
+              onClick={handleStart}
+              disabled={busy}
+              className="rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-800 disabled:opacity-50"
+            >
+              Mulai Kalibrasi
+            </button>
+          </div>
         </div>
       )}
 

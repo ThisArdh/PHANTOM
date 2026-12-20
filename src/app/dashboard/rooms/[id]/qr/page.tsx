@@ -11,10 +11,8 @@ export default async function QrPage({
   params: Promise<{ id: string }>;
 }) {
   const supabase = await createClient();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session) redirect("/login");
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
 
   const { id } = await params;
   const { data: room } = await supabase
@@ -33,7 +31,9 @@ export default async function QrPage({
 
   const headersList = await headers();
   const host = headersList.get("host") ?? "localhost:3000";
-  const protocol = host.startsWith("localhost") ? "http" : "https";
+  const protocol =
+    headersList.get("x-forwarded-proto")?.split(",")[0].trim() ??
+    (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
   const url = `${protocol}://${host}/t/${room.slug}`;
 
   return <QrPrint url={url} roomName={room.name} />;

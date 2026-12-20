@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeDayStats, formatWeeklyReport } from "./aggregateLogic";
+import { computeDayStats, formatWeeklyReport, usageFromCumulative } from "./aggregateLogic";
 
 describe("computeDayStats", () => {
   it("data kosong → null voc, 0 pemakaian, 0 pembersihan", () => {
@@ -73,5 +73,42 @@ describe("formatWeeklyReport", () => {
     // Cek bahwa tidak ada '.' yang tidak diawali backslash (kecuali dalam angka seperti 85.0)
     // Cara mudah: pastikan teks tidak kosong dan tidak crash
     expect(text.length).toBeGreaterThan(50);
+  });
+});
+
+describe("usageFromCumulative — pemakaian dari counter kumulatif", () => {
+  it("kosong → 0", () => expect(usageFromCumulative([])).toBe(0));
+
+  it("menjumlahkan selisih, bukan nilai mentah counter", () => {
+    expect(
+      usageFromCumulative([
+        { stall_id: "a", seq: 1, cumulative_count: 500 },
+        { stall_id: "a", seq: 2, cumulative_count: 503 },
+        { stall_id: "a", seq: 3, cumulative_count: 507 },
+        { stall_id: "b", seq: 1, cumulative_count: 200 },
+        { stall_id: "b", seq: 2, cumulative_count: 202 },
+      ]),
+    ).toBe(9);
+  });
+
+  it("urutan masuk acak tetap benar (diurutkan per seq)", () => {
+    expect(
+      usageFromCumulative([
+        { stall_id: "a", seq: 3, cumulative_count: 15 },
+        { stall_id: "a", seq: 1, cumulative_count: 10 },
+        { stall_id: "a", seq: 2, cumulative_count: 12 },
+      ]),
+    ).toBe(5);
+  });
+
+  it("counter turun (reboot) → nilai baru dihitung sejak reboot", () => {
+    expect(
+      usageFromCumulative([
+        { stall_id: "a", seq: 1, cumulative_count: 100 },
+        { stall_id: "a", seq: 2, cumulative_count: 104 },
+        { stall_id: "a", seq: 3, cumulative_count: 2 },
+        { stall_id: "a", seq: 4, cumulative_count: 5 },
+      ]),
+    ).toBe(4 + 2 + 3);
   });
 });

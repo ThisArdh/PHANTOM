@@ -2,25 +2,8 @@
 // Tugas: (1) cache jadwal sholat, (2) isi agregat harian, (3) hapus data mentah > 90 hari.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-// ── _shared/aggregateLogic ────────────────────────────────────────────────────
-interface DayStats {
-  avgVoc: number | null; maxVoc: number | null;
-  totalUsage: number; cleaningCount: number; avgResponseMinutes: number | null;
-}
-
-function computeDayStats(params: {
-  vocReadings: (number | null)[]; totalUsage: number;
-  cleaningCount: number; responseTimes: number[];
-}): DayStats {
-  const { vocReadings, totalUsage, cleaningCount, responseTimes } = params;
-  const valid = vocReadings.filter((v): v is number => v !== null);
-  const avgVoc = valid.length > 0 ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
-  const maxVoc = valid.length > 0 ? Math.max(...valid) : null;
-  const avgResponseMinutes = responseTimes.length > 0
-    ? responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length : null;
-  return { avgVoc, maxVoc, totalUsage, cleaningCount, avgResponseMinutes };
-}
+import { computeDayStats, usageFromCumulative } from "../_shared/aggregateLogic.ts";
+import { localDateStr } from "../_shared/prayerLogic.ts";
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 const admin = createClient(
@@ -68,9 +51,13 @@ async function cachePrayerTimes() {
   const city    = s.prayer_city    ?? "Jakarta";
   const country = s.prayer_country ?? "Indonesia";
   const method  = s.prayer_method  ?? "11";
-  const todayStr = new Date().toISOString().slice(0, 10);
+  // Minta jadwal untuk tanggal LOKAL secara eksplisit dan simpan di bawah tanggal itu —
+  // tanpa tanggal, Aladhan memakai "hari ini" zona kota yang bisa berbeda dari tanggal UTC.
+  const offset = Number(s.prayer_utc_offset ?? 7);
+  const todayStr = localDateStr(Date.now(), offset);
+  const [y, m, d] = todayStr.split("-");
 
-  const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}&method=${method}`;
+  const url = `https://api.aladhan.com/v1/timingsByCity/${d}-${m}-${y}?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}&method=${method}`;
   const res = await fetch(url, { headers: { accept: "application/json" } });
   if (!res.ok) throw new Error(`Aladhan gagal: ${res.status} ${await res.text()}`);
 
@@ -93,11 +80,13 @@ async function cachePrayerTimes() {
 // ── Agregat harian (kemarin) ──────────────────────────────────────────────────
 
 async function computeYesterdayAggregates() {
-  const yesterday = new Date();
-  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-  const dateStr = yesterday.toISOString().slice(0, 10);
-  const fromIso = `${dateStr}T00:00:00Z`;
-  const toIso   = `${dateStr}T23:59:59Z`;
+  // "Kemarin" menurut hari lokal masjid (00:00–23:59 WIB), bukan hari UTC.
+  const s = await getSettings();
+  const offset = Number(s.prayer_utc_offset ?? 7);
+  const dateStr = localDateStr(Date.now() - 86_400_000, offset);
+  const localMidnightMs = Date.parse(`${dateStr}T00:00:00Z`) - offset * 3_600_000;
+  const fromIso = new Date(localMidnightMs).toISOString();
+  const toIso   = new Date(localMidnightMs + 86_400_000 - 1).toISOString();
 
   const { data: rooms } = await admin.from("rooms").select("id, name");
 
@@ -121,28 +110,37 @@ async function computeRoomAggregate(
   if (device) {
     const { data: readings } = await admin
       .from("readings")
-      .select("id, voc_index")
+      .select("id, seq, voc_index")
       .eq("device_id", device.id)
       .gte("sampled_at", fromIso)
       .lte("sampled_at", toIso);
 
     vocReadings = (readings ?? []).map((r) => r.voc_index as number | null);
 
-    // Total pemakaian = jumlah max cumulative_count per bilik di hari ini
-    const readingIds = (readings ?? []).map((r) => r.id as number);
-    if (readingIds.length > 0) {
+    // Total pemakaian = jumlah kenaikan counter kumulatif per bilik sepanjang hari.
+    // Sertakan sampel terakhir SEBELUM hari ini sebagai titik awal agar pemakaian
+    // antara upload terakhir kemarin dan upload pertama hari ini ikut terhitung.
+    const dayReadings = (readings ?? []) as { id: number; seq: number }[];
+    if (dayReadings.length > 0) {
+      const minSeq = Math.min(...dayReadings.map((r) => r.seq));
+      const { data: prev } = await admin
+        .from("readings")
+        .select("id")
+        .eq("device_id", device.id)
+        .lt("seq", minSeq)
+        .order("seq", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const readingIds = dayReadings.map((r) => r.id);
+      if (prev) readingIds.push(prev.id as number);
+
       const { data: stallCounts } = await admin
         .from("stall_counts")
-        .select("stall_id, cumulative_count")
+        .select("stall_id, seq, cumulative_count")
         .in("reading_id", readingIds);
 
-      // Max per stall (angka kumulatif — nilai tertinggi di hari itu)
-      const maxPerStall = new Map<string, number>();
-      for (const sc of stallCounts ?? []) {
-        const cur = maxPerStall.get(sc.stall_id) ?? 0;
-        if (sc.cumulative_count > cur) maxPerStall.set(sc.stall_id, sc.cumulative_count);
-      }
-      totalUsage = Array.from(maxPerStall.values()).reduce((a, b) => a + b, 0);
+      totalUsage = usageFromCumulative(stallCounts ?? []);
     }
   }
 

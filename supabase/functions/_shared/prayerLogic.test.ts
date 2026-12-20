@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPrayerWindow, isFridayReminderDue, parseTimeToMs } from "./prayerLogic";
+import { formatLocalHHMM, isPrayerWindow, isFridayReminderDue, localDateStr, parseTimeToMs } from "./prayerLogic";
 
 const MAGHRIB = new Date("2026-06-13T11:00:00Z").getTime();
 
@@ -56,5 +56,20 @@ describe("parseTimeToMs", () => {
     expect(parseTimeToMs("10:00", "2026-06-13", 0)).toBe(
       Date.parse("2026-06-13T10:00:00Z"),
     );
+  });
+});
+
+describe("localDateStr — tanggal lokal masjid", () => {
+  it("03:00 WIB (20:00 UTC kemarin) → tanggal lokal hari ini", () => {
+    expect(localDateStr(Date.parse("2026-06-12T20:00:00Z"), 7)).toBe("2026-06-13");
+  });
+  it("siang WIB → sama dengan tanggal UTC", () => {
+    expect(localDateStr(Date.parse("2026-06-13T05:00:00Z"), 7)).toBe("2026-06-13");
+  });
+});
+
+describe("formatLocalHHMM", () => {
+  it("05:01 UTC → '12:01' WIB", () => {
+    expect(formatLocalHHMM(Date.parse("2026-06-13T05:01:00Z"), 7)).toBe("12:01");
   });
 });

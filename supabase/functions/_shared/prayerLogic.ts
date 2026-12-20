@@ -42,3 +42,17 @@ export function parseTimeToMs(
   const midnightUTC = Date.parse(`${dateStr}T00:00:00Z`);
   return midnightUTC + (h * 3600 + m * 60 - utcOffsetHours * 3600) * 1000;
 }
+
+/**
+ * localDateStr — tanggal "YYYY-MM-DD" menurut zona waktu lokal masjid (UTC+offset),
+ * bukan tanggal UTC. Antara 00:00–07:00 WIB tanggal UTC masih "kemarin", sehingga
+ * lookup prayer_times memakai tanggal UTC akan mengambil jadwal hari yang salah.
+ */
+export function localDateStr(nowMs: number, utcOffsetHours: number): string {
+  return new Date(nowMs + utcOffsetHours * 3_600_000).toISOString().slice(0, 10);
+}
+
+/** formatLocalHHMM — epoch ms → "HH:MM" waktu lokal (UTC+offset). */
+export function formatLocalHHMM(ms: number, utcOffsetHours: number): string {
+  return new Date(ms + utcOffsetHours * 3_600_000).toISOString().slice(11, 16);
+}

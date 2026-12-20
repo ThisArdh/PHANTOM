@@ -23,7 +23,12 @@ function SettingRow({
 
   async function save() {
     start(async () => {
-      await upsertSetting(def.key, local);
+      try {
+        await upsertSetting(def.key, local);
+      } catch (err) {
+        alert((err as Error).message);
+        return;
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     });
@@ -68,7 +73,7 @@ function RecipientCard({ r }: { r: RecipientRow }) {
       </div>
       <div className="flex items-center gap-2">
         <button
-          onClick={() => start(() => toggleRecipient(r.id, !r.active))}
+          onClick={() => start(() => toggleRecipient(r.id, !r.active).catch((err: Error) => alert(err.message)))}
           disabled={pending}
           className={`rounded-full px-3 py-1 text-xs font-medium ${
             r.active
@@ -80,7 +85,7 @@ function RecipientCard({ r }: { r: RecipientRow }) {
         </button>
         <button
           onClick={() => {
-            if (confirm(`Hapus ${r.name}?`)) start(() => deleteRecipient(r.id));
+            if (confirm(`Hapus ${r.name}?`)) start(() => deleteRecipient(r.id).catch((err: Error) => alert(err.message)));
           }}
           disabled={pending}
           className="text-xs text-red-400 hover:text-red-600"
@@ -104,7 +109,12 @@ function TextSettingRow({ settingKey, label, hint, value }: {
 
   async function save() {
     start(async () => {
-      await upsertSetting(settingKey, local);
+      try {
+        await upsertSetting(settingKey, local);
+      } catch (err) {
+        alert((err as Error).message);
+        return;
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     });
@@ -141,7 +151,12 @@ function AddRecipientForm() {
 
   async function handleSubmit(formData: FormData) {
     start(async () => {
-      await addRecipient(formData);
+      try {
+        await addRecipient(formData);
+      } catch (err) {
+        alert((err as Error).message);
+        return;
+      }
       setKey(k => k + 1);
     });
   }

@@ -22,8 +22,8 @@ function toCsv(rows: Record<string, unknown>[]): string {
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const { searchParams } = req.nextUrl;
   const type = searchParams.get("type");

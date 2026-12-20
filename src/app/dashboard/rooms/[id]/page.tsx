@@ -12,8 +12,8 @@ interface Props {
 
 export default async function RoomDetailPage({ params, searchParams }: Props) {
   const supabase = await createClient();
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) redirect("/login");
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
 
   const { id } = await params;
   const { range: rawRange } = await searchParams;

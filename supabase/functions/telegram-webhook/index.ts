@@ -25,6 +25,14 @@ function json(body: unknown, status = 200): Response {
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: true });
 
+  // Fungsi ini publik (verify_jwt = false) — tanpa pemeriksaan ini siapa pun yang tahu
+  // URL-nya bisa memalsukan callback "Sudah Dibersihkan". Set secret yang sama saat
+  // setWebhook (parameter secret_token); Telegram mengirimnya di header berikut.
+  const webhookSecret = Deno.env.get("TELEGRAM_WEBHOOK_SECRET");
+  if (webhookSecret && req.headers.get("x-telegram-bot-api-secret-token") !== webhookSecret) {
+    return json({ ok: false, error: "unauthorized" }, 401);
+  }
+
   const token = Deno.env.get("TELEGRAM_BOT_TOKEN");
   if (!token) return json({ ok: false, error: "TELEGRAM_BOT_TOKEN tidak ada" }, 500);
 
@@ -48,13 +56,28 @@ Deno.serve(async (req) => {
 
   const parsed = parseCallback(cbq.data ?? "");
 
-  if (parsed.type === "clean") {
-    await handleConfirmClean(token, cbq, parsed.cleaningId);
-  } else if (parsed.type === "checklist") {
-    await handleChecklist(token, cbq, parsed.cleaningId, parsed.item);
+  // Identitas marbot = chat_id terdaftar & aktif di recipients (tanpa akun).
+  // Cocokkan id pengguna ATAU id chat asal pesan (penerima bisa berupa grup Telegram).
+  const { data: recipients } = await admin
+    .from("recipients")
+    .select("id")
+    .in("chat_id", [cbq.from.id, cbq.message?.chat?.id].filter((v) => v !== undefined))
+    .eq("active", true)
+    .limit(1);
+  if (!recipients?.length) {
+    await answerCallbackQuery(token, cbq.id, "Akun Telegram Anda belum terdaftar sebagai petugas.");
+    return json({ ok: true });
   }
 
-  await answerCallbackQuery(token, cbq.id);
+  let toast: string | undefined;
+  if (parsed.type === "clean") {
+    toast = await handleConfirmClean(token, cbq, parsed.cleaningId);
+  } else if (parsed.type === "checklist") {
+    toast = await handleChecklist(token, cbq, parsed.cleaningId, parsed.item);
+  }
+
+  // Satu callback_query hanya boleh dijawab sekali — jawab di sini dengan toast handler.
+  await answerCallbackQuery(token, cbq.id, toast);
   return json({ ok: true });
 });
 
@@ -62,14 +85,15 @@ async function handleConfirmClean(
   token: string,
   cbq: { from: { id: number; first_name: string }; message: { message_id: number; chat: { id: number } } },
   cleaningId: string,
-) {
+): Promise<string | undefined> {
   const { data: cleaning } = await admin
     .from("cleanings")
     .select("id, room_id, confirmed_at, notify_log")
     .eq("id", cleaningId)
     .maybeSingle();
 
-  if (!cleaning || cleaning.confirmed_at) return; // sudah dikonfirmasi
+  if (!cleaning) return "Data pembersihan tidak ditemukan.";
+  if (cleaning.confirmed_at) return "Sudah dikonfirmasi sebelumnya.";
 
   const { data: settingsRows } = await admin.from("settings").select("key, value");
   const s: Record<string, string> = {};
@@ -79,12 +103,14 @@ async function handleConfirmClean(
   const now = new Date();
   const verifyDueAt = new Date(now.getTime() + verifyMinutes * 60_000).toISOString();
 
-  // Konfirmasi cleaning + atur waktu verifikasi.
-  await admin.from("cleanings").update({
+  // Konfirmasi cleaning + atur waktu verifikasi. Filter confirmed_at IS NULL mencegah
+  // dua marbot yang menekan tombol bersamaan sama-sama memproses konfirmasi.
+  const { data: claimed } = await admin.from("cleanings").update({
     confirmed_at: now.toISOString(),
     confirmed_by_chat_id: cbq.from.id,
     verify_due_at: verifyDueAt,
-  }).eq("id", cleaningId);
+  }).eq("id", cleaningId).is("confirmed_at", null).select("id");
+  if (!claimed?.length) return "Sudah dikonfirmasi sebelumnya.";
 
   // Reset state ruangan & baseline pemakaian.
   const { data: room } = await admin
@@ -155,6 +181,7 @@ async function handleConfirmClean(
       ],
     },
   );
+  return "Terima kasih, konfirmasi tersimpan.";
 }
 
 async function handleChecklist(
@@ -162,14 +189,14 @@ async function handleChecklist(
   cbq: { message: { message_id: number; chat: { id: number } }; from: { id: number } },
   cleaningId: string,
   item: string,
-) {
+): Promise<string | undefined> {
   const { data: cleaning } = await admin
     .from("cleanings")
     .select("id, checklist")
     .eq("id", cleaningId)
     .maybeSingle();
 
-  if (!cleaning) return;
+  if (!cleaning) return "Data pembersihan tidak ditemukan.";
 
   if (item === "selesai") {
     const items = (cleaning.checklist as string[]) ?? [];
@@ -182,7 +209,7 @@ async function handleChecklist(
       cbq.message.message_id,
       `✔ Checklist disimpan:\n${ringkasan}`,
     );
-    return;
+    return "Checklist disimpan.";
   }
 
   const existing = (cleaning.checklist as string[]) ?? [];
@@ -193,5 +220,5 @@ async function handleChecklist(
       .eq("id", cleaningId);
   }
 
-  await answerCallbackQuery(token, "", `${item} ✓`);
+  return `${item} ✓`;
 }

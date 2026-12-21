@@ -17,6 +17,7 @@ import { useState } from "react";
 import type { CalibrationSuggestion, Range, RoomDetailData } from "@/lib/roomDetailData";
 import { INCIDENT_LABEL, STATE_HINT, STATE_LABEL, STATE_TONE, URGENT_INCIDENTS } from "@/lib/roomLabels";
 import { dayHhmm, hhmm } from "@/lib/format";
+import { LinkPendingDot, Spinner } from "./Loading";
 import { CountUp, Item, PressCard, Ring, Stagger } from "./motion";
 import { IconAlert, IconArrowLeft, IconBroom, IconCheck, IconQr, IconSparkle, IconWind } from "./icons";
 
@@ -195,7 +196,10 @@ function RangeTabs({ roomId, range }: { roomId: string; range: Range }) {
                 className="absolute inset-0 rounded-xl bg-iris"
               />
             )}
-            <span className="relative">{opt.label}</span>
+            <span className="relative inline-flex items-center gap-1.5">
+              {opt.label}
+              <LinkPendingDot />
+            </span>
           </Link>
         );
       })}
@@ -267,7 +271,7 @@ function CalibrationCard({
                 );
               }}
             >
-              Akhiri kalibrasi
+              {busy && <Spinner light={false} />} Akhiri kalibrasi
             </button>
           ) : (
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -305,7 +309,7 @@ function CalibrationCard({
                   )
                 }
               >
-                Mulai kalibrasi
+                {busy && <Spinner />} {busy ? "Memulai…" : "Mulai kalibrasi"}
               </button>
             </div>
           )}
@@ -359,7 +363,7 @@ function CalibrationCard({
                       )
                     }
                   >
-                    Terapkan ambang ini
+                    {busy && <Spinner />} {busy ? "Menerapkan…" : "Terapkan ambang ini"}
                   </motion.button>
                 )}
               </AnimatePresence>

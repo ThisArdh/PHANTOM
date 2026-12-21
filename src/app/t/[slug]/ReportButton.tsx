@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { IconArrowRight, IconClock } from "@/components/icons";
+import { Spinner } from "@/components/Loading";
 
 type Status = "idle" | "loading" | "done" | "cooldown" | "error";
 
@@ -99,11 +100,7 @@ export default function ReportButton({ roomId, canReport }: { roomId: string; ca
           >
             {status === "loading" ? (
               <>
-                <motion.span
-                  className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white"
-                  animate={{ rotate: 360 }}
-                  transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
-                />
+                <Spinner />
                 Mengirim laporan…
               </>
             ) : (

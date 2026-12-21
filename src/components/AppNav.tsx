@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { LinkPendingSwap } from "./Loading";
 import Mark from "./Mark";
 import PushSubscribeButton from "./PushSubscribeButton";
 import { IconChevron, IconChip, IconHome, IconLogout, IconQr, IconSettings } from "./icons";
@@ -273,7 +274,11 @@ function QrSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
                           <IconQr width={20} height={20} />
                         </span>
                         <span className="flex-1 font-semibold">{r.name}</span>
-                        <IconChevron className="text-faint" />
+                        <span className="text-faint">
+                          <LinkPendingSwap>
+                            <IconChevron />
+                          </LinkPendingSwap>
+                        </span>
                       </Link>
                     </motion.li>
                   ))}

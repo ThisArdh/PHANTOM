@@ -13,6 +13,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { ago, dayHhmm } from "@/lib/format";
 import { INCIDENT_LABEL, STATE_HINT, STATE_LABEL, STATE_TONE, URGENT_INCIDENTS } from "@/lib/roomLabels";
+import { LinkPendingSwap, Spinner } from "./Loading";
 import { Bar, CountUp, Item, PressCard, Ring, Stagger, spring, useSpringHeight } from "./motion";
 import {
   IconAlert,
@@ -207,7 +208,11 @@ function RoomCard({ room, t, now }: { room: RoomView; t: Thresholds; now: number
               </motion.span>
             </AnimatePresence>
           </div>
-          <IconChevron className="mt-1 text-faint" />
+          <span className="mt-1 text-faint">
+            <LinkPendingSwap>
+              <IconChevron />
+            </LinkPendingSwap>
+          </span>
         </div>
 
         <p className="mt-3 text-sm text-muted">{STATE_HINT[room.state]}</p>
@@ -367,6 +372,7 @@ function TankCard({ tank, t, now }: { tank: TankView; t: Thresholds; now: number
 export default function RoomGrid({ initial, userName }: { initial: DashboardData; userName: string }) {
   const [data, setData] = useState<DashboardData>(initial);
   const [live, setLive] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -379,9 +385,14 @@ export default function RoomGrid({ initial, userName }: { initial: DashboardData
     const supabase = createClient();
     const refetch = () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
+      setRefreshing(true);
       debounceRef.current = setTimeout(async () => {
-        setData(await fetchDashboardData(supabase));
-        setNow(Date.now());
+        try {
+          setData(await fetchDashboardData(supabase));
+          setNow(Date.now());
+        } finally {
+          setRefreshing(false);
+        }
       }, 400);
     };
     const channel = supabase.channel("dashboard-live");
@@ -414,7 +425,25 @@ export default function RoomGrid({ initial, userName }: { initial: DashboardData
                 {live && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-jade opacity-60" />}
                 <span className={`relative inline-flex h-2 w-2 rounded-full ${live ? "bg-jade" : "bg-faint"}`} />
               </span>
-              {live ? "Kondisi toilet masjid, diperbarui langsung" : "Menghubungkan…"}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={refreshing ? "r" : live ? "l" : "c"}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  {refreshing ? (
+                    <>
+                      <Spinner className="h-3.5 w-3.5" light={false} /> Memperbarui data…
+                    </>
+                  ) : live ? (
+                    "Kondisi toilet masjid, diperbarui langsung"
+                  ) : (
+                    "Menghubungkan…"
+                  )}
+                </motion.span>
+              </AnimatePresence>
             </p>
           </div>
           {prayer && (

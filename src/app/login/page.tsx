@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Mark from "@/components/Mark";
+import { Spinner } from "@/components/Loading";
 import { Item, Ring, Stagger } from "@/components/motion";
 import { IconArrowRight, IconBroom, IconCheck, IconDroplet } from "@/components/icons";
 
@@ -185,11 +186,7 @@ export default function LoginPage() {
           <button type="submit" disabled={loading} className="btn-dark w-full py-3.5">
             {loading ? (
               <>
-                <motion.span
-                  className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white"
-                  animate={{ rotate: 360 }}
-                  transition={{ repeat: Infinity, duration: 0.8, ease: "linear" }}
-                />
+                <Spinner />
                 Memeriksa…
               </>
             ) : (

@@ -11,6 +11,7 @@ import {
   type SettingGroup,
   type SettingsPageData,
 } from "@/lib/settingsData";
+import { Spinner } from "./Loading";
 import Mark from "./Mark";
 import { CountUp, Item, Stagger, spring } from "./motion";
 import {
@@ -120,7 +121,7 @@ function FieldRow({
                 exit={{ opacity: 0, scale: 0.85 }}
                 className="btn-primary w-full"
               >
-                {pending ? "Menyimpan…" : "Simpan"}
+                {pending ? <Spinner /> : "Simpan"}
               </motion.button>
             ) : flash ? (
               <motion.span
@@ -333,7 +334,7 @@ function AddRecipientForm() {
           <option value="pengurus">Pengurus</option>
         </select>
         <button type="submit" disabled={pending} className="btn-primary">
-          <IconPlus /> Tambah
+          {pending ? <Spinner /> : <IconPlus />} {pending ? "Menambah…" : "Tambah"}
         </button>
       </div>
       {error && (

@@ -97,6 +97,9 @@ Gunakan reed tipe **kontak pintu kabel MC-38**, yang biasa dipakai untuk alarm. 
 
 ### 2.4 Sensor udara (SGP40 + SHT40)
 
+> Pada casing 3D print, "rumah sensor" ini sudah menyatu: kantong sensor tertutup di dalam casing bundar, dengan kisi lengkung di wajah cover.
+
+
 - Pasang di **luar kotak elektronik**, dalam rumah sensor berlubang, misalnya tutup ventilasi kecil, dengan kabel I²C maksimal ±30 cm. Hadapkan lubangnya ke bawah supaya tidak kena cipratan dan debu tidak mengendap.
 - **Jangan pakai lem atau sealant silikon** di dekat SGP40. Uap siloksan dari silikon merusak lapisan sensor VOC secara permanen. Untuk menutup lubang kabel, pakai cable gland atau sealant non-silikon.
 - Saat kelembapan di atas ±95% dalam waktu lama, firmware sesekali menyalakan heater SHT40 sebentar supaya sensor kering kembali dari embun. Pembacaan RH sesaat setelah heater menyala diabaikan.
@@ -153,6 +156,8 @@ Penghematan lain di sisi firmware: tetap sampling tiap 5 menit, tetapi **upload 
 - Pilihan alternatif: kalau tandonnya dekat salah satu toilet, JSN-SR04T bisa dipasang di node ruangan itu, sehingga tidak perlu node ketiga. Kode backend sudah mendukung `tank_node` sebagai perangkat terpisah, jadi desain di atas yang paling aman.
 
 ## 4. Daftar belanja
+
+> **Daftar final untuk belanja ada di [`daftar-belanja.md`](daftar-belanja.md)**, dengan jumlah total untuk ketiga node. Box ABS dan rumah sensor di tabel bawah bisa diganti casing 3D print di [`../hardware/enclosure/`](../hardware/enclosure/README.md). Tabel di bawah dipertahankan sebagai rincian per node.
 
 ### 4.1 Per node ruangan (beli ×2)
 

@@ -1,6 +1,6 @@
 # Sistem Pemantauan Kebersihan Toilet Masjid (IoT)
 
-Sistem IoT untuk memantau kebersihan toilet masjid: node ESP32 bertenaga baterai (sensor bau VOC SGP40+SHT31, reed switch per bilik, PIR, level tandon, probe banjir) → Supabase → notifikasi Telegram ke marbot dengan tombol konfirmasi → dashboard Next.js untuk pengurus → halaman publik QR untuk jamaah.
+Sistem IoT untuk memantau kebersihan toilet masjid: node ESP32 bertenaga baterai (sensor bau VOC + suhu/RH BME680 — menggantikan SGP40+SHT31 yang tidak tersedia lokal, lihat `docs/hardware.md` — reed switch per bilik, PIR, level tandon, probe banjir) → Supabase → notifikasi Telegram ke marbot dengan tombol konfirmasi → dashboard Next.js untuk pengurus → halaman publik QR untuk jamaah.
 
 ## Dokumen sumber kebenaran (baca sebelum mengerjakan apa pun)
 

@@ -7,14 +7,14 @@ Rancangan rangkaian dan daftar belanja untuk 3 node: **Node Toilet Pria**, **Nod
 | Bagian | Sebelumnya | Sekarang | Alasan |
 |---|---|---|---|
 | Reed per bilik | Langsung ke pin ESP32; MCP23017 hanya kalau >8 bilik | **Selalu lewat MCP23017** | Wake tidak macet saat pintu tertutup lama, buka/tutup sama-sama terdeteksi, dan muat sampai 16 bilik (§2.3) |
-| Sensor suhu/RH | SHT31 | **SHT40** (atau SHT45) | Lebih baru, lebih akurat, lebih hemat. Ada heater internal untuk pulih dari embun, cocok untuk toilet yang lembap. Alamat I²C sama (0x44). |
+| Sensor bau + suhu/RH | SGP40 + SHT31 | **BME680** (Bosch), satu modul | SGP40 tidak dijual di marketplace lokal, sedangkan BME680 mudah didapat di Tokopedia. Satu modul sudah berisi sensor gas VOC, suhu, kelembapan, dan tekanan. Library resmi Bosch (BSEC) punya mode *ultra low power* yang membaca tiap 5 menit, sama dengan jadwal node. Keluarannya indeks kualitas udara 0–500, jadi kontrak ingest tidak berubah. |
 | Baterai | 1× 18650 + TP4056 | **2× 18650 paralel**, tanpa TP4056 | Umur ±3 bulan, bukan ±1,5 bulan, sehingga marbot cukup mengganti baterai per triwulan. Charger sudah ada di board. |
 | Penggantian baterai | Charge di tempat | **Tukar paket baterai** (ada paket cadangan + charger eksternal) | Marbot tidak perlu membawa kabel USB ke plafon; node mati paling lama 1 menit |
 | Air habis | Hanya ultrasonik tiap 10–15 menit | Ultrasonik + **pelampung batas bawah** | Pelampung langsung membangunkan node saat air hampir habis, jadi alert terkirim dalam hitungan detik. Juga jadi cadangan kalau ultrasonik salah baca karena embun di dalam tandon. |
 | Box | IP65 tertutup rapat | IP65 + **ventilasi membran** | Mencegah embun terperangkap di dalam box akibat perubahan suhu siang/malam |
 | Input kabel panjang | Langsung | **Resistor seri 1 kΩ + 100 nF** di tiap jalur reed | Melindungi MCP23017 dari lonjakan listrik statis dan gangguan di kabel bermeter-meter |
 
-Yang tidak berubah: SGP40 untuk bau (bukan sensor MQ), PIR AM312, JSN-SR04T, probe banjir, FireBeetle 2 ESP32-E, dan kontrak ingest.
+Yang tidak berubah: sensor bau tetap jenis MOX digital yang hemat daya (bukan sensor MQ), PIR AM312, JSN-SR04T, probe banjir, FireBeetle 2 ESP32-E, dan kontrak ingest.
 
 > **Belum diverifikasi.** Nomor GPIO di bawah memakai penomoran chip ESP32, bukan label di board. Cocokkan dengan pinout FireBeetle 2 ESP32-E (DFRobot DFR0654) saat barang datang. Harga adalah perkiraan marketplace Indonesia dan bisa meleset.
 
@@ -52,8 +52,8 @@ Setiap node bertenaga baterai 18650 dan berada dalam deep sleep hampir sepanjang
  2×18650 ─ JST PH2.0 ─► BAT (charger bawaan, isi lewat USB-C)                    ukur baterai bawaan│
                  │ 3V3 ──┬──────────┬──────────┬──────────┬──────────┐                          │
                  │       │          │          │          │          │                          │
-                 │ GPIO21 SDA ──────┼── SGP40 ─┼── SHT40 ─┼── MCP23017 (0x20)                   │
-                 │ GPIO22 SCL ──────┘  (0x59)     (0x44)   │   GPA0..GPA7 ◄── reed 1..8        │
+                 │ GPIO21 SDA ──────┼── BME680 ───────────┼── MCP23017 (0x20)                   │
+                 │ GPIO22 SCL ──────┘  (0x77)              │   GPA0..GPA7 ◄── reed 1..8        │
                  │ GPIO39 ◄──────────────────────── INT (aktif HIGH, mirror A/B)               │
                  │ GPIO36 ◄── OUT  PIR AM312                                                    │
                  │ GPIO26 ──[1k]──► probe A   ┐ probe banjir di lantai                          │
@@ -65,7 +65,7 @@ Setiap node bertenaga baterai 18650 dan berada dalam deep sleep hampir sepanjang
 
 | Fungsi | GPIO ESP32 | Catatan |
 |---|---|---|
-| I²C SDA | 21 | Dipakai bersama SGP40, SHT40, dan MCP23017. Alamatnya tidak bentrok (0x59, 0x44, 0x20). |
+| I²C SDA | 21 | Dipakai bersama BME680 dan MCP23017. Alamatnya tidak bentrok: BME680 0x77 (atau 0x76, tergantung jumper modul) dan MCP23017 0x20. |
 | I²C SCL | 22 | Pull-up 10 kΩ biasanya sudah ada di modul, jadi tidak perlu ditambah. |
 | INT MCP23017 | 39 | Pin RTC khusus input. Dipakai sebagai sumber wake `ext1` (ANY_HIGH). |
 | PIR AM312 | 36 | Pin RTC khusus input. Dipakai sebagai sumber wake `ext1`. |
@@ -95,14 +95,15 @@ Cara merangkai:
 
 Gunakan reed tipe **kontak pintu kabel MC-38**, yang biasa dipakai untuk alarm. Magnet dipasang di daun pintu, saklar di kusen. Satu kabel 2-core cukup untuk satu bilik. Dua bilik yang bersebelahan bisa berbagi satu kabel alarm 4-core.
 
-### 2.4 Sensor udara (SGP40 + SHT40)
+### 2.4 Sensor udara (BME680)
 
 > Pada casing 3D print, "rumah sensor" ini sudah menyatu: kantong sensor tertutup di dalam casing bundar, dengan kisi lengkung di wajah cover.
 
 
 - Pasang di **luar kotak elektronik**, dalam rumah sensor berlubang, misalnya tutup ventilasi kecil, dengan kabel I²C maksimal ±30 cm. Hadapkan lubangnya ke bawah supaya tidak kena cipratan dan debu tidak mengendap.
-- **Jangan pakai lem atau sealant silikon** di dekat SGP40. Uap siloksan dari silikon merusak lapisan sensor VOC secara permanen. Untuk menutup lubang kabel, pakai cable gland atau sealant non-silikon.
-- Saat kelembapan di atas ±95% dalam waktu lama, firmware sesekali menyalakan heater SHT40 sebentar supaya sensor kering kembali dari embun. Pembacaan RH sesaat setelah heater menyala diabaikan.
+- **Jangan pakai lem atau sealant silikon** di dekat BME680. Uap siloksan dari silikon merusak lapisan sensor VOC secara permanen. Untuk menutup lubang kabel, pakai cable gland atau sealant non-silikon.
+- **Firmware (Fase F1):** pakai library Bosch BSEC dalam mode *ULP* (satu pengukuran per 300 detik). Simpan *state* BSEC di RTC RAM setiap siklus dan ke flash sesekali (mis. tiap 6 jam), supaya hasil kalibrasinya tidak hilang saat baterai diganti. Bangun karena pintu bilik tidak perlu membaca sensor; ikuti jadwal yang diminta BSEC.
+- Suhu dan kelembapan dibaca dari BME680 yang sama. Efek panas pemanas gasnya sudah dikompensasi oleh BSEC.
 - Letakkan di tengah plafon atau jalur ventilasi, jangan tepat di atas pintu masuk (lihat dokumen keputusan §2).
 
 ### 2.5 Probe banjir
@@ -125,10 +126,10 @@ Gunakan reed tipe **kontak pintu kabel MC-38**, yang biasa dipakai untuk alarm. 
 | Konsumen | Rata-rata |
 |---|---|
 | WiFi + HTTPS tiap 5 menit (±3–4 detik × ±120 mA) | ±1,5 mA |
-| Deep sleep ESP32 + MCP23017 + PIR + SHT40 | ±0,05 mA |
-| SGP40 (mode low-power Sensirion) | ±0,2–0,4 mA |
+| Deep sleep ESP32 + MCP23017 + PIR + BME680 tidur | ±0,05 mA |
+| BME680 (mode ULP BSEC, tiap 300 detik) | ±0,1 mA |
 | Wake karena pintu (±2× per pemakaian, tanpa WiFi) | ±0,05 mA |
-| **Total** | **±1,8–2,0 mA → ±100 hari (±3 bulan)** |
+| **Total** | **±1,7–1,8 mA → ±110 hari (±3 bulan)** |
 
 Dengan satu sel saja, hasilnya ±50 hari (target lama 1–1,5 bulan). Dua sel menggandakan umur itu, dengan catatan WiFi harus tersambung cepat. Caranya: IP statis serta channel dan BSSID disimpan di RTC RAM (pekerjaan firmware, Fase F1). Kalau sinyal lemah, waktu tersambung bisa berlipat dan umur baterai turun drastis. Survei sinyal WiFi itu penting.
 
@@ -164,8 +165,8 @@ Penghematan lain di sisi firmware: tetap sampling tiap 5 menit, tetapi **upload 
 | # | Barang | Jml | Perkiraan |
 |---|---|---|---|
 | 1 | FireBeetle 2 ESP32-E (DFRobot DFR0654). **Bukan** ESP32 DevKitC biasa. | 1 | Rp 150–220rb |
-| 2 | Modul SGP40 (I²C) | 1 | Rp 100–180rb |
-| 3 | Modul SHT40 atau SHT45 (I²C) | 1 | Rp 40–80rb |
+| 2 | Modul BME680 (I²C) | 1 | Rp 160–325rb |
+| 3 | — (suhu/RH sudah ada di BME680) | — | — |
 | 4 | Modul MCP23017 (I²C, mis. CJMCU-2317) | 1 | Rp 25–40rb |
 | 5 | PIR AM312 | 1 | Rp 10–15rb |
 | 6 | Sensor pintu magnet kabel MC-38 (jumlah bilik + 1 cadangan) | 6–9 | Rp 60–100rb |
@@ -179,7 +180,7 @@ Penghematan lain di sisi firmware: tetap sampling tiap 5 menit, tetapi **upload 
 | 14 | Rumah sensor berlubang / tutup ventilasi kecil | 1 | Rp 10–20rb |
 | 15 | Cable gland PG7 + ventilasi membran (vent plug M12) | 4 + 1 | Rp 20–35rb |
 | 16 | PCB lubang (perfboard), terminal block sekrup, pin header, kabel jumper | 1 set | Rp 20–35rb |
-| | **Subtotal per node** | | **± Rp 870rb – 1,47jt** |
+| | **Subtotal per node** | | **± Rp 890rb – 1,54jt** |
 
 ### 4.2 Node tandon (×1)
 
@@ -208,11 +209,11 @@ Penghematan lain di sisi firmware: tetap sampling tiap 5 menit, tetapi **upload 
 
 | | |
 |---|---|
-| 2 node ruangan | Rp 1,74 – 2,94jt |
+| 2 node ruangan | Rp 1,78 – 3,07jt |
 | 1 node tandon | Rp 550 – 870rb |
 | Charger 18650 eksternal | Rp 80 – 200rb |
 | Cadangan, ongkir, dan tak terduga | ±Rp 200rb |
-| **Total (tanpa alat & barang kondisional)** | **± Rp 2,6 – 4,2jt** |
+| **Total (tanpa alat & barang kondisional)** | **± Rp 2,6 – 4,3jt** |
 
 Total ini lebih besar dari estimasi Rp 1,7–2,0jt di dokumen keputusan. Bagian terbesarnya baterai: 12 sel 18650 (6 terpasang + 6 cadangan) sekitar Rp 720rb–1,1jt. Sebagai gantinya, marbot cukup tukar baterai per triwulan dan tidak pernah mengisi di tempat.
 
@@ -274,7 +275,7 @@ Hasil survei menentukan jumlah reed, panjang kabel, dan perlu tidaknya repeater.
 
 ## 7. Urutan merakit
 
-1. **Bench test per modul:** FireBeetle + SHT40 + SGP40 di breadboard, baca lewat serial.
+1. **Bench test per modul:** FireBeetle + BME680 di breadboard, jalankan contoh BSEC, baca lewat serial.
 2. Tambahkan MCP23017 + 2–3 reed. Pastikan wake dari INT bekerja dan hitungan bertambah saat pintu dibuka.
 3. Ukur arus tidur dengan multimeter rentang µA. Targetnya puluhan µA, bukan mA.
 4. Uji upload ke `ingest` memakai key perangkat asli. Data harus muncul di dashboard (Fase F1, kriteria penerimaan pertama).

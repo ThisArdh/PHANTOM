@@ -9,7 +9,7 @@ export interface StallCount {
 }
 
 export interface IngestMetrics {
-  /** VOC Index SGP40 (1-500, relatif baseline). */
+  /** Indeks VOC/IAQ (1-500, relatif baseline) — dari BME680 (BSEC IAQ); dulu SGP40 VOC Index. */
   voc_index?: number;
   temp_c?: number;
   rh_pct?: number;

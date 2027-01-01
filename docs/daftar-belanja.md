@@ -11,15 +11,14 @@ Alasan pemilihan komponen dan rangkaiannya ada di [`hardware.md`](hardware.md). 
 | ✓ | Barang | Jumlah | Perkiraan total |
 |---|---|---|---|
 | ☐ | FireBeetle 2 ESP32-E (DFRobot DFR0654). **Bukan** ESP32 DevKitC biasa, yang boros saat tidur. | 3 | Rp 450–660rb |
-| ☐ | Modul SGP40 (I²C) | 2 | Rp 200–360rb |
-| ☐ | Modul SHT40 atau SHT45 (I²C) | 2 | Rp 80–160rb |
+| ☐ | Modul BME680 (I²C): sensor bau + suhu + kelembapan + tekanan dalam satu modul | 2 | Rp 320–650rb |
 | ☐ | Modul MCP23017 (I²C, mis. CJMCU-2317) | 2 (+1 cadangan) | Rp 75–120rb |
 | ☐ | PIR AM312 | 2 (+1 cadangan) | Rp 30–45rb |
 | ☐ | JSN-SR04T **versi 3.0** (waterproof, bisa 3,3 V) | 1 | Rp 60–100rb |
 | ☐ | Saklar pelampung (float switch) vertikal | 1 | Rp 15–30rb |
 | ☐ | MOSFET AO3401 + papan adaptor SOT-23 ke DIP | 2 + 2 | Rp 10–20rb |
 | ☐ | Sensor pintu magnet kabel MC-38 | jumlah bilik + 2 (mis. 12–18) | Rp 90–200rb |
-| | **Subtotal** | | **Rp 1,01–1,70jt** |
+| | **Subtotal** | | **Rp 1,05–1,83jt** |
 
 ## B. Komponen kecil & perakitan
 
@@ -57,7 +56,7 @@ Alasan pemilihan komponen dan rangkaiannya ada di [`hardware.md`](hardware.md). 
 | ☐ | Cable gland PG7 + vent membran M12 (kotak tandon) | 2 + 1 | Rp 15–30rb |
 | ☐ | Tali gasket TPU atau busa Ø2 mm | 0,5 m | Rp 10–20rb |
 | ☐ | Tali velcro pengikat | 3 | Rp 10–15rb |
-| ☐ | Dempul non-silikon (plastisin epoksi atau busa). **Jangan silikon**, karena merusak SGP40. | 1 | Rp 10–25rb |
+| ☐ | Dempul non-silikon (plastisin epoksi atau busa). **Jangan silikon**, karena merusak sensor gas BME680. | 1 | Rp 10–25rb |
 | ☐ | Silica gel sachet kecil | 5 | Rp 5–10rb |
 | | **Subtotal** | | **Rp 330–675rb** |
 
@@ -74,8 +73,8 @@ Kalau kotak tandon kena matahari langsung, cetak kotak dan tutupnya dengan **ASA
 
 | | Perkiraan |
 |---|---|
-| A + B + C + D + E (cetak sendiri) | **± Rp 2,4 – 4,2jt** |
-| Versi hemat: tanpa paket baterai cadangan (−6 sel, −3 holder) dan tanpa charger eksternal (isi lewat USB-C board) | **± Rp 2,0 – 3,4jt** |
+| A + B + C + D + E (cetak sendiri) | **± Rp 2,5 – 4,3jt** |
+| Versi hemat: tanpa paket baterai cadangan (−6 sel, −3 holder) dan tanpa charger eksternal (isi lewat USB-C board) | **± Rp 2,1 – 3,5jt** |
 | Kalau memakai jasa cetak 3D | tambah ±Rp 0,4–0,9jt |
 
 ## Kondisional (beli setelah survei)
@@ -104,8 +103,7 @@ Harga dan stok marketplace cepat berubah, dan keaslian barang tidak bisa saya pa
 | Barang | Link | Harga terlihat | Catatan |
 |---|---|---|---|
 | FireBeetle 2 ESP32-E | [easyware-id](https://www.tokopedia.com/easyware-id/firebeetle-2-esp32-e-iot-microcontroller-with-header-supports-wi-fi-bluetooth-1731002972299756672) · [it-electro](https://www.tokopedia.com/it-electro/firebeetle-esp32-e-iot-microcontroller-with-header-supports-wi-fi-b) | Rp235–245rb | Stok easyware tinggal sedikit. Pastikan "FireBeetle **2** ESP32-E". |
-| **SGP40** | [DFRobot SEN0392](https://www.dfrobot.com/product-2251.html) · [AliExpress GY-SGP40](https://www.aliexpress.us/item/3256801417444505.html?gatewayAdapt=jpn2usa4itemAdapt) | ±US$5–14 | **Tidak ketemu di Tokopedia/Shopee.** Harus impor, jadi pesan paling awal (pengiriman 1–3 minggu). |
-| SHT40 | [aifrobotic](https://www.tokopedia.com/aifrobotic/sht40-digital-temperature-and-humidity-sensor-module) | ±Rp53rb | Pilih modul board, bukan versi probe kabel. |
+| **BME680** | [hwthinker](https://www.tokopedia.com/hwthinker/modul-bme680-temperature-humidity-pressure-air-quality-gas-sensor) · [it-electro](https://www.tokopedia.com/it-electro/bme680-temperature-humidity-pressure-air-quality-gas-sensor-module) · [akhishop MCU-680](https://www.tokopedia.com/akhishop/mcu-680-bme680-temperature-humidity-pressure-sensor-module) · [DFRobot Fermion](https://www.tokopedia.com/khursiot/dfrobot-fermion-bme680-environmental-sensor-breakout) | Rp160–325rb | Menggantikan SGP40 (tidak ada di toko lokal) dan SHT40. Pastikan chipnya **BME680**, bukan BME280 yang tidak punya sensor gas. Stok beberapa toko tinggal sedikit. |
 | MCP23017 | [it-electro](https://www.tokopedia.com/it-electro/mcp23017-serial-interface-module-iic-i2c-spi-mcp23s17-bidirectional-16) · [rajacell](https://www.tokopedia.com/rajacell/mcp23017-spi-mcp23s17-10mhz-bidirectional-16-bit-i-o-expander-arduino) | Rp54–58rb | Pastikan versi I²C (MCP23017, bukan MCP23S17). |
 | PIR AM312 | [hayashiindonesia](https://www.tokopedia.com/hayashiindonesia/pir-human-motion-detector-module-sensor-gerak-mini-body-sr301-am312) · [tekno-kreasi](https://www.tokopedia.com/tekno-kreasi-elektronik/pir-sensor-am312-sensor-gerak) | Rp17–35rb | Jangan tertukar dengan HC-SR501 yang besar. |
 | JSN-SR04T | [protronics-robotics](https://www.tokopedia.com/protronics-robotics/jsn-sr04t-waterproof-ultrasonic-module-distance-sensor) · [sensorku-bekasi](https://www.tokopedia.com/sensorku-bekasi/sensor-jarak-distance-ultrasonic-waterproof-jsn-sr04t-dengan-kabel) | s.d. Rp100rb | Listing jarang menyebut versi. **Tanya penjual apakah v3.0** (bisa 3,3 V). Kalau versi lama, pakai pembagi tegangan di ECHO. |

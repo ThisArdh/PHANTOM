@@ -51,7 +51,7 @@ PCB_C  = [23, 0];
 PCB_HOLE = [46, 66]; // jarak lubang perfboard 5×7 (pusat ke pusat)
 STANDOFF_H = 6;
 
-POCKET   = [34, 20]; // kantong sensor SGP40 + SHT40 (ukuran dalam)
+POCKET   = [34, 20]; // kantong sensor BME680 (ukuran dalam)
 POCKET_C = [0, 53];
 POCKET_W = 1.6;
 

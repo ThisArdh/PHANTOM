@@ -19,16 +19,31 @@ Link toko dan catatan tiap barang ada di [`daftar-belanja.md`](daftar-belanja.md
 | ☐ | Sensor pintu magnet MC-38 | jumlah bilik + 1 (mis. 6–9) | Rp42–207rb |
 | | **Subtotal** | | **Rp525–905rb** |
 
-### B. Komponen kecil
+### B. Komponen kecil (rincian)
 
-| ✓ | Barang | Jumlah | Perkiraan |
-|---|---|---|---|
-| ☐ | Kit resistor (ada 1 MΩ, 100 kΩ, 1 kΩ) + kapasitor 100 nF | 1 kit + 20 pcs | Rp25–45rb |
-| ☐ | Perfboard 5×7 cm | 2 | Rp6–12rb |
-| ☐ | Pin header jantan & betina, kabel jumper | 1 set | Rp15–30rb |
-| ☐ | Kabel JST PH2.0 2-pin | 2 | Rp4–8rb |
-| ☐ | Terminal block sekrup 2-pin | 10 | Rp8–15rb |
-| | **Subtotal** | | **Rp60–110rb** |
+Cari dengan kata kunci di kolom terakhir. Jumlahnya sudah termasuk cadangan untuk 8 bilik. Kalau bilik lebih sedikit, tetap beli segini saja karena barangnya murah dan dijual per bungkus.
+
+| ✓ | Barang | Spesifikasi | Jumlah | Kata kunci Tokopedia | Perkiraan |
+|---|---|---|---|---|---|
+| ☐ | Perfboard | 5 × 7 cm, **double layer hijau (FR4)**, pitch 2,54 mm, ada lubang sekrup di 4 sudut | 2 lembar | `PCB lubang 5x7 double layer` | Rp6–12rb |
+| ☐ | Female header | 1 × 40 pin, pitch 2,54 mm, lurus. Dipotong sesuai jumlah pin supaya FireBeetle dan MCP23017 bisa dicabut-pasang | 3 batang | `female header 1x40 2.54` | Rp6–12rb |
+| ☐ | Male header | 1 × 40 pin, pitch 2,54 mm, lurus. Untuk modul yang belum ada pin-nya dan titik sambung kabel | 2 batang | `pin header male 1x40 2.54` | Rp2–4rb |
+| ☐ | Resistor 1 MΩ | 1/4 W, metal film 1 %. Pull-up reed dan pull-down probe banjir | 10 pcs | `resistor 1M 1/4 watt` | Rp2–5rb |
+| ☐ | Resistor 1 kΩ | 1/4 W, metal film 1 %. Pengaman jalur reed dan penggerak probe | 10 pcs | `resistor 1K 1/4 watt` | Rp2–5rb |
+| ☐ | Kapasitor 100 nF | Keramik, kode **104**, 50 V. Peredam gangguan kabel reed | 10 pcs | `kapasitor keramik 104` | Rp2–5rb |
+| ☐ | Terminal block sekrup | **KF301-2P**, pitch 5,08 mm (biru). Ujung kabel tiap bilik dan probe banjir | 10 pcs | `terminal block KF301 2 pin` | Rp8–15rb |
+| ☐ | Kabel JST PH2.0 2-pin | Sepasang (jantan + betina) dengan kabel. Menyambung paket baterai ke FireBeetle, jadi baterai bisa dicabut | 2 pasang | `kabel JST PH 2.0 2 pin` | Rp4–8rb |
+| ☐ | Kabel jumper dupont | **Female–female**, 20 cm. Dari BME680 (di kantong sensor) dan PIR ke perfboard | 1 set isi 40 | `kabel jumper dupont female female 20cm` | Rp8–12rb |
+| ☐ | Kabel tunggal untuk jalur perfboard | 24 AWG solid, beberapa warna | 1 set / 3 warna | `kabel tunggal 24 AWG` | Rp10–20rb |
+| ☐ | Selongsong bakar (heat shrink) | Campuran Ø2–6 mm. Menutup sambungan kabel MC-38 ke kabel 4-core | 1 pack | `heat shrink assorted` | Rp10–15rb |
+| ☐ | Timah solder + flux | Timah Ø0,8 mm 63/37 ber-rosin + flux pasta | 1 + 1 | `timah solder 0.8mm`, `flux pasta` | Rp15–30rb |
+| ☐ | Cable ties kecil | 100 mm | 1 pack | `cable ties 10cm` | ±Rp5rb |
+| | **Subtotal** | | | | **± Rp80–150rb** |
+
+**Tips beli:**
+- Kalau membeli **FireBeetle versi "with header"**, pin jantannya sudah tersolder. Pasangkan dengan female header di perfboard supaya board bisa dicabut kalau perlu diganti.
+- Resistor, kapasitor, dan header biasanya dijual per 10 atau per batang. Beli di satu toko elektronik supaya ongkirnya sekali.
+- Timah, flux, dan heat shrink tidak perlu dibeli kalau sudah punya solder kit.
 
 ### C. Baterai
 

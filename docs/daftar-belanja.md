@@ -96,3 +96,28 @@ Kalau kotak tandon kena matahari langsung, cetak kotak dan tutupnya dengan **ASA
 | ☐ | Bor + mata bor 6 mm dan sesuai diameter transduser | Fisher, tutup toren |
 | ☐ | Kabel USB-C **data** | Upload firmware |
 | ☐ | Printer 3D (bed ≥ 160 × 160 mm), atau pakai jasa cetak | Casing |
+
+## Link toko (hasil pencarian 1 Januari 2027)
+
+Harga dan stok marketplace cepat berubah, dan keaslian barang tidak bisa saya pastikan dari hasil pencarian. **Cek ulang spesifikasi, rating toko, dan ulasan sebelum membayar.**
+
+| Barang | Link | Harga terlihat | Catatan |
+|---|---|---|---|
+| FireBeetle 2 ESP32-E | [easyware-id](https://www.tokopedia.com/easyware-id/firebeetle-2-esp32-e-iot-microcontroller-with-header-supports-wi-fi-bluetooth-1731002972299756672) · [it-electro](https://www.tokopedia.com/it-electro/firebeetle-esp32-e-iot-microcontroller-with-header-supports-wi-fi-b) | Rp235–245rb | Stok easyware tinggal sedikit. Pastikan "FireBeetle **2** ESP32-E". |
+| **SGP40** | [DFRobot SEN0392](https://www.dfrobot.com/product-2251.html) · [AliExpress GY-SGP40](https://www.aliexpress.us/item/3256801417444505.html?gatewayAdapt=jpn2usa4itemAdapt) | ±US$5–14 | **Tidak ketemu di Tokopedia/Shopee.** Harus impor, jadi pesan paling awal (pengiriman 1–3 minggu). |
+| SHT40 | [aifrobotic](https://www.tokopedia.com/aifrobotic/sht40-digital-temperature-and-humidity-sensor-module) | ±Rp53rb | Pilih modul board, bukan versi probe kabel. |
+| MCP23017 | [it-electro](https://www.tokopedia.com/it-electro/mcp23017-serial-interface-module-iic-i2c-spi-mcp23s17-bidirectional-16) · [rajacell](https://www.tokopedia.com/rajacell/mcp23017-spi-mcp23s17-10mhz-bidirectional-16-bit-i-o-expander-arduino) | Rp54–58rb | Pastikan versi I²C (MCP23017, bukan MCP23S17). |
+| PIR AM312 | [hayashiindonesia](https://www.tokopedia.com/hayashiindonesia/pir-human-motion-detector-module-sensor-gerak-mini-body-sr301-am312) · [tekno-kreasi](https://www.tokopedia.com/tekno-kreasi-elektronik/pir-sensor-am312-sensor-gerak) | Rp17–35rb | Jangan tertukar dengan HC-SR501 yang besar. |
+| JSN-SR04T | [protronics-robotics](https://www.tokopedia.com/protronics-robotics/jsn-sr04t-waterproof-ultrasonic-module-distance-sensor) · [sensorku-bekasi](https://www.tokopedia.com/sensorku-bekasi/sensor-jarak-distance-ultrasonic-waterproof-jsn-sr04t-dengan-kabel) | s.d. Rp100rb | Listing jarang menyebut versi. **Tanya penjual apakah v3.0** (bisa 3,3 V). Kalau versi lama, pakai pembagi tegangan di ECHO. |
+| Saklar pelampung | [jogjarobotika 52 mm](https://www.tokopedia.com/jogjarobotika/water-level-float-switch-52mm-sensor-switch-saklar-pelampung-air) | ±Rp18rb | Cukup untuk sinyal ke ESP32. Jangan dipakai langsung untuk pompa. |
+| AO3401 | [AO3401 A19T](https://shop-id.tokopedia.com/pdp/mosfet-ao3401-p-channel-4-2a-30v-sot-23-untuk-elektronik/1729744634989610948) | murah | P-channel, marking A19T. |
+| MC-38 | [best-ay](https://www.tokopedia.com/best-ay/mc-38-magnetic-door-switch-arduino-sensor-pintu-jendela-magnet-mc38) · [cncstorejogja](https://www.tokopedia.com/cncstorejogja/sensor-pintu-jendela-door-window-magnet-magnetic-reedswitch-mc-38-mc38) | Rp7–23rb | Kabel bawaan ±30 cm, lalu disambung kabel alarm. Tipe NO/NC sama-sama bisa. |
+| Baterai 18650 | [cari Molicel P30B / M35A](https://www.tokopedia.com/find/baterai-molicel-18650-p30b) | ±Rp100rb/sel | Samsung 35E asli hampir tidak ada yang wajar harganya di Tokopedia. Molicel lebih mudah dicari dari toko vape resmi. **Sel ini tanpa proteksi**, jadi tambahkan modul proteksi di bawah. |
+| Modul proteksi 1S (DW01 + 8205A) | [supreme 3A](https://www.tokopedia.com/supreme/1s-li-ion-lithium-18650-bms-battery-charger-board-module-3-7v-3a) · [electron 2–3A](https://www.tokopedia.com/electron/bms-1s-battery-protection-charging-board-1s-18650-3-7v-4-2v-2a-3a) | Rp2–12rb | Satu per paket baterai (6 buah). Dipasang di antara holder dan konektor JST. |
+| Holder 2×18650 (paralel, 3,7 V) | [digpart](https://www.tokopedia.com/digpart/dudukan-baterai-2x-18650-battery-holder-plastic-battery-storage) | ±Rp11rb | Pastikan keluarannya 3,7 V (paralel), **bukan** 7,4 V (seri). |
+| Charger 18650 | [LiitoKala Lii-202](https://www.tokopedia.com/anniashop/liitokala-lii-202-charger-baterai-2-slot-18650-26650-usb-c-powerbank) | ±Rp102rb | 2 slot, USB-C. Butuh adaptor 5 V 2 A untuk mengisi 2 sel sekaligus. |
+| Kabel 4-core | [cari kabel sensor isi 4 shielded](https://www.tokopedia.com/find/kabel-shielded-4-core) | bervariasi | Kabel sensor/alarm 22–24 AWG, 100 m. Kabel telepon 4 core juga bisa. |
+| Cable gland PG7 | [cari cable gland PG7](https://www.tokopedia.com/find/cable-gland-pg7) | ±Rp2rb/pcs | Nylon IP68, rentang kabel sekitar 3–6 mm. |
+| Insert panas M3 | [grosirresa, 100 pcs](https://www.tokopedia.com/grosirresa/m2-m2-5-m3-m4-m5-m6-m8-m10-brass-heat-insert-nut-double-twill-knurle-molding-injection-embedment-thread-hot-melt-nuts-3d-printer-1732086864652829901) | murah | Pilih M3, OD ±4–4,6 mm, panjang 4–5,7 mm. Sesuaikan lubang `INSERT_D` di `node-tandon.scad`. |
+| Filamen PETG putih 1 kg | [cari PETG white](https://www.tokopedia.com/find/petg-white) | Rp165–195rb | Contoh: R3Dmaker, KREAfil, atau SUNLU. |
+| Vent membran M12 | — | — | **Tidak ketemu di Tokopedia.** Opsional: lubangnya bisa ditutup cable gland PG7 kosong, atau titip beli di AliExpress ("M12 breather vent"). |

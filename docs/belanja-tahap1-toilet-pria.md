@@ -25,7 +25,7 @@ Cari dengan kata kunci di kolom terakhir. Jumlahnya sudah termasuk cadangan untu
 
 | ✓ | Barang | Spesifikasi | Jumlah | Kata kunci Tokopedia | Perkiraan |
 |---|---|---|---|---|---|
-| ☐ | Perfboard | 5 × 7 cm, **double layer hijau (FR4)**, pitch 2,54 mm, ada lubang sekrup di 4 sudut | 2 lembar | `PCB lubang 5x7 double layer` | Rp6–12rb |
+| ☐ | Perfboard | **6 × 8 cm**, **double layer hijau (FR4)**, pitch 2,54 mm, ada lubang sekrup di 4 sudut (jarak pusat lubang ±56 × 76 mm) | 2 lembar | `PCB lubang 6x8 double layer` | Rp6–12rb |
 | ☐ | Female header | 1 × 40 pin, pitch 2,54 mm, lurus. Dipotong sesuai jumlah pin supaya FireBeetle dan MCP23017 bisa dicabut-pasang | 3 batang | `female header 1x40 2.54` | Rp6–12rb |
 | ☐ | Male header | 1 × 40 pin, pitch 2,54 mm, lurus. Untuk modul yang belum ada pin-nya dan titik sambung kabel | 2 batang | `pin header male 1x40 2.54` | Rp2–4rb |
 | ☐ | Resistor 1 MΩ | 1/4 W, metal film 1 %. Pull-up reed dan pull-down probe banjir | 10 pcs | `resistor 1M 1/4 watt` | Rp2–5rb |

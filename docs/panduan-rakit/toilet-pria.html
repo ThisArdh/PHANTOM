@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan rakit node toilet pria</title>
+<meta name="claude:search" content="Buku panduan bergambar untuk merakit node sensor toilet masjid PHANTOM: skema wiring ESP32 FireBeetle dengan BME680, MCP23017, PIR, reed switch pintu bilik dan probe banjir, tata letak perfboard 6×8 cm, paket baterai 18650, tes di meja, casing 3D print, dan pemasangan di plafon. Berisi gambar teknik, tabel pin, checklist yang bisa dicentang dan tabel masalah umum, seperti manual rakit elektronik.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1712);--ink:light-dark(#15201a,#e4ede7);--mute:light-dark(#56655c,#9fb1a6);--pcb:light-dark(#1d6b45,#2f8a5c);--pcbdk:#154d33;--cu:light-dark(#b8742f,#e0a05e);--line:light-dark(#dfe6e1,#24332a);--soft:light-dark(#eef4f0,#15241b);--red:light-dark(#cc2f2f,#ff6b6b);--blue:light-dark(#2463c9,#6fa2ff);--amb:light-dark(#b88700,#f0c23a);--vio:light-dark(#7a3fc2,#b58cf0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Barlow,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-size:.92em;background:var(--soft);padding:1px 5px;border-radius:4px}
+html{scroll-padding-top:72px}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,6vw,54px)}h2{font-size:clamp(30px,4.4vw,42px);margin-bottom:14px}h3{font-size:24px;margin:26px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--pcb)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header.hero{background:var(--pcbdk);color:#eaf6ee}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:center;padding-block:34px}
+.hero p{color:#cfe7d7}
+.hero .facts{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:18px}
+.hero .facts div{font-size:15px}.hero .facts b{display:block;font-family:"Barlow Condensed";font-size:28px;color:#fff}
+.hero svg{width:100%;height:auto;display:block}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.toc .scroll{display:flex;gap:6px;padding:10px 20px;max-width:1240px;margin:0 auto;white-space:nowrap}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink);padding:8px 12px;border-radius:999px;background:var(--soft);font-weight:600;font-size:15px}
+section{padding:44px 0;border-bottom:1px solid var(--line)}
+section.alt{background:var(--soft)}
+figure{margin:18px 0 22px}figure svg{width:100%;height:auto;display:block;max-width:980px}
+figcaption{color:var(--mute);font-size:15px;margin-top:8px;max-width:75ch}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:26px;align-items:start}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;background:var(--soft)}
+.step{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;margin:22px 0}
+.step .n{width:46px;height:46px;border-radius:50%;background:var(--pcb);color:#fff;display:grid;place-items:center;font-family:"Barlow Condensed";font-size:22px;font-weight:700}
+.step h3{margin:6px 0 6px}
+.step ul,.step ol{margin:6px 0 10px;padding-left:20px}
+.warn{border-left:5px solid var(--red);background:light-dark(#fff2f0,#2a1616);padding:12px 14px;border-radius:6px;margin:14px 0;max-width:75ch}
+.tip{border-left:5px solid var(--cu);background:light-dark(#fbf4ec,#2a2116);padding:12px 14px;border-radius:6px;margin:14px 0;max-width:75ch}
+.check{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px 22px;margin:10px 0}
+.check label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--pcb);flex:none;margin-top:2px}
+.stage{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.stage span{background:var(--pcb);color:#fff;border-radius:6px;padding:4px 10px;font-weight:600;font-size:14px}
+.stage span.t{background:transparent;color:var(--mute);border:1px solid var(--line)}
+pre{background:var(--soft);padding:14px;border-radius:8px;font-size:14px;line-height:1.45}
+button.copy{font:600 15px Barlow;border:0;border-radius:8px;background:var(--pcb);color:#fff;padding:10px 16px;min-height:44px;cursor:pointer}
+button.copy:focus-visible,nav.toc a:focus-visible,.check input:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+.small{font-size:14px;color:var(--mute)}
+.ink{color:var(--ink)}
+svg text{font-family:Barlow,sans-serif}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13.5px}.step{grid-template-columns:42px minmax(0,1fr)}.step .n{width:38px;height:38px;font-size:19px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="hero">
+ <div class="wrap">
+  <div>
+   <h1>Merakit node toilet pria, dari perfboard sampai plafon</h1>
+   <p style="margin-top:14px">Satu node dipasang di plafon toilet pria. Node ini mencium bau (BME680), mendeteksi orang (PIR), menghitung pemakaian tiap bilik (sensor pintu MC-38), dan mendeteksi genangan di lantai. Ikuti tahapan A sampai E secara berurutan, dan jangan lewatkan tes di meja sebelum node naik ke plafon.</p>
+   <div class="facts">
+    <div><b>5 tahap</b>baterai, perfboard, tes, casing, pasang</div>
+    <div><b>±5–7 jam</b>kerja total, bisa dicicil</div>
+    <div><b>6 × 8 cm</b>perfboard double layer</div>
+   </div>
+  </div>
+  <figure style="margin:0" aria-label="Tata letak perfboard">
+   <svg viewBox="0 -22 520 444" role="img" aria-label="Perfboard 6×8 cm dilihat dari atas: FireBeetle di kiri, MCP23017 di tengah atas, zona resistor di tengah bawah, enam terminal block di tepi kanan">
+    <defs><pattern id="hh" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r="1.3" fill="#c9a36a" opacity=".55"/></pattern></defs>
+    <rect x="60" y="20" width="270" height="360" rx="8" fill="#1f7a4d"/>
+    <rect x="60" y="20" width="270" height="360" rx="8" fill="url(#hh)"/>
+    <g fill="#0f3d26" stroke="#c9a36a" stroke-width="1.5"><circle cx="69" cy="29" r="6"/><circle cx="321" cy="29" r="6"/><circle cx="69" cy="371" r="6"/><circle cx="321" cy="371" r="6"/></g>
+    <rect x="72" y="62" width="114" height="270" rx="6" fill="#2b2f36" stroke="#111"/>
+    <rect x="80" y="70" width="98" height="60" rx="3" fill="#8d96a3"/>
+    <text x="129" y="200" fill="#e9eef2" text-anchor="middle" font-size="17" font-weight="700" transform="rotate(-90 129 200)">FireBeetle 2 ESP32-E</text>
+    <rect x="110" y="322" width="38" height="16" rx="3" fill="#9aa3ad"/>
+    <rect x="198" y="70" width="95" height="117" rx="5" fill="#2350a8" stroke="#0c2a66"/>
+    <text x="245" y="134" fill="#fff" text-anchor="middle" font-size="15" font-weight="700">MCP23017</text>
+    <rect x="198" y="200" width="95" height="150" rx="5" fill="none" stroke="#f2d27a" stroke-width="2" stroke-dasharray="6 5"/>
+    <g stroke="#e0b062" stroke-width="3"><line x1="208" y1="216" x2="238" y2="216"/><line x1="208" y1="236" x2="238" y2="236"/><line x1="208" y1="256" x2="238" y2="256"/><line x1="208" y1="276" x2="238" y2="276"/></g>
+    <g fill="#d9b060"><rect x="216" y="212" width="14" height="8" rx="2"/><rect x="216" y="232" width="14" height="8" rx="2"/><rect x="216" y="252" width="14" height="8" rx="2"/><rect x="216" y="272" width="14" height="8" rx="2"/></g>
+    <g fill="#c98f2e"><circle cx="262" cy="216" r="5"/><circle cx="262" cy="236" r="5"/><circle cx="262" cy="256" r="5"/><circle cx="262" cy="276" r="5"/></g>
+    <text x="245" y="312" fill="#f2d27a" text-anchor="middle" font-size="13" font-weight="600">resistor + 104</text>
+    <text x="245" y="329" fill="#f2d27a" text-anchor="middle" font-size="13" font-weight="600">8 jalur bilik</text>
+    <g fill="#2f7fd6" stroke="#0f3f7a">
+     <rect x="300" y="50" width="34" height="46" rx="3"/><rect x="300" y="100" width="34" height="46" rx="3"/><rect x="300" y="150" width="34" height="46" rx="3"/><rect x="300" y="200" width="34" height="46" rx="3"/><rect x="300" y="250" width="34" height="46" rx="3"/><rect x="300" y="300" width="34" height="46" rx="3"/>
+    </g>
+    <g fill="#d7e6f5"><circle cx="317" cy="62" r="5"/><circle cx="317" cy="84" r="5"/><circle cx="317" cy="112" r="5"/><circle cx="317" cy="134" r="5"/><circle cx="317" cy="162" r="5"/><circle cx="317" cy="184" r="5"/><circle cx="317" cy="212" r="5"/><circle cx="317" cy="234" r="5"/><circle cx="317" cy="262" r="5"/><circle cx="317" cy="284" r="5"/><circle cx="317" cy="312" r="5"/><circle cx="317" cy="334" r="5"/></g>
+    <g fill="#eaf6ee" font-size="14" font-weight="600">
+     <text x="346" y="67">R1</text><text x="346" y="89">R2</text><text x="346" y="117">R3</text><text x="346" y="139">R4</text><text x="346" y="167">R5</text><text x="346" y="189">R6</text><text x="346" y="217">R7</text><text x="346" y="239">R8</text><text x="346" y="267">Banjir A</text><text x="346" y="289">Banjir B</text><text x="346" y="317">GND</text><text x="346" y="339">GND</text>
+    </g>
+    <text x="420" y="375" fill="#9ed1b2" font-size="13" text-anchor="middle">kabel dari bilik</text>
+    <text x="30" y="200" fill="#9ed1b2" font-size="13" text-anchor="middle" transform="rotate(-90 30 200)">ke baterai (JST)</text>
+    <g stroke="#f4c44e" stroke-width="3" fill="none"><path d="M86 18 v-8 h60 v8"/></g>
+    <text x="116" y="-2" fill="#f4c44e" font-size="12" text-anchor="middle">header BME680</text>
+    <g stroke="#f4c44e" stroke-width="3" fill="none"><path d="M86 382 v8 h44 v-8"/></g>
+    <text x="108" y="410" fill="#f4c44e" font-size="12" text-anchor="middle">header PIR</text>
+   </svg>
+   <figcaption style="color:#a9d3b8">Target akhirnya: perfboard 6×8 cm, dilihat dari sisi komponen. Terminal block ada di tepi kanan, menghadap ke arah lubang kabel di casing.</figcaption>
+  </figure>
+ </div>
+</header>
+
+<nav class="toc" aria-label="Bagian"><div class="scroll">
+ <a href="#siap">Sebelum mulai</a><a href="#skema">Skema</a><a href="#pin">Tabel pin</a><a href="#a">A. Baterai</a><a href="#b">B. Perfboard</a><a href="#c">C. Tes di meja</a><a href="#d">D. Casing</a><a href="#e">E. Pasang</a><a href="#akhir">Cek akhir</a><a href="#masalah">Masalah umum</a>
+</div></nav>
+
+<main>
+<section id="siap"><div class="wrap">
+ <h2>Sebelum mulai</h2>
+ <p>Centang barang yang sudah ada di meja. Centangnya tersimpan di browser ini saja.</p>
+ <div class="grid2">
+  <div>
+   <h3>Komponen</h3>
+   <div class="check" id="list-komp"></div>
+  </div>
+  <div>
+   <h3>Alat dan bahan bantu</h3>
+   <div class="check" id="list-alat"></div>
+   <div class="warn"><b>Baterai lithium.</b> Jangan menyolder langsung ke badan sel, jangan sampai kutub plus dan minus bersentuhan, dan hentikan pemakaian kalau sel panas atau menggembung. Selalu lepas baterai sebelum menyolder apa pun di perfboard.</div>
+  </div>
+ </div>
+</div></section>
+
+<section id="skema" class="alt"><div class="wrap">
+ <h2>Skema wiring</h2>
+ <p>Semua modul memakai <b>3,3 V</b> dari FireBeetle. BME680 dan MCP23017 berbagi dua kabel I²C (SDA dan SCL). Setiap bilik hanya butuh satu kabel sinyal, dan kabel GND-nya dipakai bersama.</p>
+ <figure>
+  <svg viewBox="0 0 980 600" role="img" aria-label="Skema: FireBeetle di tengah, BME680 dan MCP23017 di bus I2C, MCP23017 membaca 8 sensor pintu lewat terminal, PIR ke GPIO36, probe banjir ke GPIO26 dan GPIO35, baterai lewat modul proteksi ke konektor JST">
+   <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+   <g font-size="13" fill="currentColor">
+   <!-- FireBeetle -->
+   <rect x="380" y="150" width="200" height="300" rx="10" fill="none" stroke="currentColor" stroke-width="2.5"/>
+   <text x="480" y="178" text-anchor="middle" font-size="18" font-weight="700">FireBeetle 2 ESP32-E</text>
+   <g font-size="13">
+    <text x="392" y="218">3V3</text><text x="392" y="248">GND</text><text x="392" y="288">GPIO21 · SDA</text><text x="392" y="318">GPIO22 · SCL</text>
+    <text x="568" y="218" text-anchor="end">GPIO39 · A1</text><text x="568" y="258" text-anchor="end">GPIO36 · A0</text><text x="568" y="318" text-anchor="end">GPIO26 · D3</text><text x="568" y="358" text-anchor="end">GPIO35 · A3</text>
+    <text x="480" y="435" text-anchor="middle">konektor baterai JST PH2.0</text>
+   </g>
+   <!-- rails -->
+   <line x1="380" y1="214" x2="60" y2="214" stroke="var(--red)" stroke-width="3"/>
+   <line x1="380" y1="244" x2="60" y2="244" stroke="currentColor" stroke-width="3"/>
+   <text x="62" y="206" fill="var(--red)" font-weight="700">rel 3,3 V</text><text x="62" y="262" font-weight="700">rel GND</text>
+   <line x1="380" y1="284" x2="250" y2="284" stroke="var(--blue)" stroke-width="3"/>
+   <line x1="380" y1="314" x2="250" y2="314" stroke="var(--amb)" stroke-width="3"/>
+   <!-- BME680 -->
+   <rect x="70" y="40" width="170" height="120" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>
+   <text x="155" y="66" text-anchor="middle" font-size="16" font-weight="700">BME680</text>
+   <text x="84" y="90">VCC, CS → 3,3 V</text><text x="84" y="110">GND, SDO → GND</text><text x="84" y="130">SDA, SCL → bus I²C</text><text x="84" y="150" fill="var(--mute)">alamat 0x76</text>
+   <path d="M155 160 V214" stroke="var(--red)" stroke-width="2"/><path d="M185 160 V244" stroke="currentColor" stroke-width="2"/>
+   <path d="M215 160 V284 H250" stroke="var(--blue)" stroke-width="2" fill="none"/><path d="M230 160 V314 H250" stroke="var(--amb)" stroke-width="2" fill="none"/>
+   <!-- MCP -->
+   <rect x="70" y="350" width="200" height="200" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>
+   <text x="170" y="376" text-anchor="middle" font-size="16" font-weight="700">MCP23017</text>
+   <text x="84" y="400">VCC, RST → 3,3 V</text><text x="84" y="420">GND, A0, A1, A2 → GND</text><text x="84" y="440">SDA, SCL → bus I²C</text><text x="84" y="460">INTA → GPIO39</text><text x="84" y="480">GPA0…GPA7 ← bilik 1…8</text><text x="84" y="500" fill="var(--mute)">alamat 0x20</text>
+   <path d="M250 284 V350" stroke="var(--blue)" stroke-width="2"/><path d="M262 314 V350" stroke="var(--amb)" stroke-width="2"/>
+   <path d="M580 214 H640 V120 H290 V350" stroke="var(--vio)" stroke-width="2.5" fill="none"/>
+   <text x="300" y="112" fill="var(--vio)" font-weight="700">INTA (bangunkan ESP32 saat pintu bergerak)</text>
+   <!-- reed channels -->
+   <g transform="translate(0,0)">
+    <rect x="70" y="560" width="200" height="30" rx="6" fill="none" stroke="var(--cu)" stroke-width="2"/>
+    <text x="170" y="580" text-anchor="middle" fill="var(--cu)" font-weight="700">8 × jalur bilik (lihat gambar 3)</text>
+    <path d="M170 550 V560" stroke="var(--cu)" stroke-width="2"/>
+    <path d="M270 575 H330" stroke="var(--cu)" stroke-width="2" marker-end="url(#ar)" color="var(--cu)"/>
+    <text x="336" y="580">terminal R1…R8 + GND → kabel ke pintu bilik</text>
+   </g>
+   <!-- PIR -->
+   <rect x="740" y="200" width="200" height="90" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>
+   <text x="840" y="226" text-anchor="middle" font-size="16" font-weight="700">PIR AM312</text>
+   <text x="754" y="250">VCC → 3,3 V · GND → GND</text><text x="754" y="272">OUT → GPIO36</text>
+   <path d="M580 254 H740" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+   <!-- flood -->
+   <rect x="740" y="320" width="200" height="120" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>
+   <text x="840" y="346" text-anchor="middle" font-size="16" font-weight="700">Probe banjir</text>
+   <text x="754" y="370">GPIO26 → 1 kΩ → baut A</text><text x="754" y="392">baut B → GPIO35</text><text x="754" y="414">GPIO35 → 1 MΩ → GND</text>
+   <path d="M580 314 H690 V366 H740" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#ar)"/><path d="M740 388 H660 V354 H580" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#ar)"/>
+   <!-- battery -->
+   <rect x="640" y="480" width="300" height="100" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>
+   <text x="790" y="506" text-anchor="middle" font-size="16" font-weight="700">Paket baterai</text>
+   <text x="654" y="530">2 × 18650 paralel → modul proteksi</text><text x="654" y="552">B+/B− dari holder, P+/P− ke JST</text>
+   <path d="M640 530 H480 V450" stroke="var(--red)" stroke-width="2.5" fill="none" marker-end="url(#ar)" color="var(--red)"/>
+   </g>
+  </svg>
+  <figcaption>Gambar 1. Skema node toilet. Label A0, A1, A3, dan D3 adalah perkiraan label di board FireBeetle; yang pasti adalah nomor GPIO-nya. Cocokkan dengan pinout di balik board sebelum menyolder.</figcaption>
+ </figure>
+</div></section>
+
+<section id="pin"><div class="wrap">
+ <h2>Tabel pin</h2>
+ <p>Pakai tabel ini sebagai contekan saat menyolder. Coret tiap baris setelah disambung.</p>
+ <table class="stack">
+  <thead><tr><th>Dari</th><th>Ke</th><th>Warna kabel</th><th>Catatan</th></tr></thead>
+  <tbody id="pins"></tbody>
+ </table>
+</div></section>
+
+<section id="a" class="alt"><div class="wrap">
+ <h2>A. Paket baterai</h2>
+ <div class="stage"><span>±20 menit</span><span class="t">solder, heat shrink, multimeter</span></div>
+ <figure>
+  <svg viewBox="0 0 980 220" role="img" aria-label="Holder dua sel paralel ke B plus dan B minus modul proteksi, lalu P plus dan P minus ke kabel JST PH2.0 yang masuk ke FireBeetle">
+   <g fill="currentColor" font-size="14">
+   <rect x="20" y="40" width="250" height="130" rx="10" fill="none" stroke="currentColor" stroke-width="2.5"/>
+   <rect x="40" y="60" width="210" height="40" rx="18" fill="var(--soft)" stroke="currentColor"/><rect x="40" y="112" width="210" height="40" rx="18" fill="var(--soft)" stroke="currentColor"/>
+   <text x="145" y="86" text-anchor="middle">Molicel 18650</text><text x="145" y="138" text-anchor="middle">Molicel 18650</text>
+   <text x="145" y="30" text-anchor="middle" font-weight="700">Holder 2×18650 paralel (3,7 V)</text>
+   <rect x="360" y="80" width="190" height="50" rx="6" fill="var(--pcb)"/>
+   <text x="455" y="110" text-anchor="middle" fill="#fff" font-weight="700">modul proteksi 1S</text>
+   <text x="372" y="70">B+   B−</text><text x="480" y="70">P+   P−</text>
+   <path d="M270 90 H362" stroke="var(--red)" stroke-width="3"/><path d="M270 120 H362" stroke="currentColor" stroke-width="3"/>
+   <text x="300" y="82" fill="var(--red)">merah</text><text x="300" y="140">hitam</text>
+   <path d="M550 90 H680" stroke="var(--red)" stroke-width="3"/><path d="M550 120 H680" stroke="currentColor" stroke-width="3"/>
+   <rect x="680" y="78" width="40" height="54" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><text x="700" y="152" text-anchor="middle">JST PH2.0</text>
+   <path d="M720 105 H800" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>
+   <rect x="800" y="60" width="160" height="90" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><text x="880" y="100" text-anchor="middle" font-weight="700">FireBeetle</text><text x="880" y="122" text-anchor="middle">+ dan − tercetak di board</text>
+   <text x="455" y="190" text-anchor="middle" fill="var(--mute)">bungkus modul proteksi dengan heat shrink</text>
+   </g>
+  </svg>
+  <figcaption>Gambar 2. Urutan paket baterai: sel, lalu modul proteksi, lalu konektor JST. Sisi B disambung ke holder, sisi P ke konektor.</figcaption>
+ </figure>
+ <div class="step"><div class="n">A1</div><div><h3>Solder kabel holder ke sisi B</h3><p>Kabel merah holder ke <b>B+</b>, hitam ke <b>B−</b>. Sel jangan dipasang dulu.</p></div></div>
+ <div class="step"><div class="n">A2</div><div><h3>Solder kabel JST ke sisi P</h3><p>Sisi <b>P+</b> dan <b>P−</b> ke kabel JST PH2.0. Tentukan kabel mana yang plus dengan melihat tanda <b>+</b> di dekat konektor baterai FireBeetle, jangan dari warna kabelnya.</p><div class="warn">Kabel JST dari toko sering terbalik: merah belum tentu plus. Polaritas yang terbalik bisa merusak charger di FireBeetle.</div></div></div>
+ <div class="step"><div class="n">A3</div><div><h3>Bungkus dan ukur</h3><ul><li>Tutup modul proteksi dengan heat shrink.</li><li>Pasang 2 sel. Perhatikan tanda + di holder, dan pastikan tegangan kedua sel sama (selisih di bawah 0,05 V).</li><li>Ukur di ujung JST: hasilnya harus <b>3,6–4,2 V</b>, dengan plus di pin yang sesuai tanda di FireBeetle.</li><li>Lepas sel lagi sampai tahap C.</li></ul></div></div>
+</div></section>
+
+<section id="b"><div class="wrap">
+ <h2>B. Merakit perfboard</h2>
+ <div class="stage"><span>±1,5–2 jam</span><span class="t">solder, tang potong, kabel 24 AWG</span></div>
+ <p>Posisi komponen mengikuti gambar di bagian atas halaman. Letak lubangnya boleh bergeser sedikit, asalkan terminal block tetap di tepi kanan dan tiang sekrup di keempat sudut tidak tertutup komponen.</p>
+
+ <div class="step"><div class="n">B1</div><div><h3>Pasang female header</h3><p>Potong female header sesuai jumlah pin FireBeetle dan MCP23017. Cara yang paling mudah: tancapkan header ke kaki modulnya, letakkan di perfboard, lalu solder <b>satu pin di tiap ujung</b> dulu supaya lurus. Setelah itu cabut modulnya dan solder pin sisanya.</p><div class="tip">FireBeetle duduk di atas header setinggi ±8,5 mm, jadi resistor bisa diletakkan di bawahnya kalau ruang di tengah kurang.</div></div></div>
+
+ <div class="step"><div class="n">B2</div><div><h3>Buat rel 3,3 V dan GND</h3><p>Tarik dua jalur kabel tunggal: <span style="color:var(--red);font-weight:700">merah = 3,3 V</span> di sepanjang tepi atas, <b>hitam = GND</b> di sepanjang tepi bawah. Sambungkan ke pin 3V3 dan GND FireBeetle. Semua modul mengambil daya dari dua rel ini.</p></div></div>
+
+ <div class="step"><div class="n">B3</div><div><h3>Solder 8 jalur bilik</h3>
+  <figure>
+   <svg viewBox="0 0 860 260" role="img" aria-label="Satu jalur bilik: terminal Rn ke resistor 1 kilo ohm ke titik simpul, titik simpul ke pin GPA MCP23017, titik simpul ke resistor 1 mega ohm ke 3,3 volt, dan ke kapasitor 104 ke GND. Di pintu, reed switch menghubungkan kabel sinyal ke GND saat magnet dekat">
+    <g fill="currentColor" font-size="14">
+    <rect x="20" y="95" width="90" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><text x="65" y="126" text-anchor="middle" font-weight="700">Pintu</text><text x="65" y="146" text-anchor="middle">MC-38</text>
+    <path d="M110 115 H190" stroke="var(--cu)" stroke-width="3"/><path d="M110 150 H190" stroke="currentColor" stroke-width="3"/>
+    <text x="118" y="106" fill="var(--cu)">sinyal</text><text x="118" y="176">GND bersama</text>
+    <rect x="190" y="100" width="44" height="66" rx="4" fill="#2f7fd6"/><text x="212" y="190" text-anchor="middle">terminal</text>
+    <path d="M234 115 H290" stroke="var(--cu)" stroke-width="3"/>
+    <rect x="290" y="104" width="70" height="22" rx="6" fill="#d9b060" stroke="currentColor"/><text x="325" y="96" text-anchor="middle">1 kΩ</text>
+    <path d="M360 115 H470" stroke="var(--cu)" stroke-width="3"/>
+    <circle cx="470" cy="115" r="7" fill="var(--cu)"/><text x="470" y="92" text-anchor="middle" font-weight="700">simpul</text>
+    <path d="M470 115 H660" stroke="var(--cu)" stroke-width="3"/>
+    <rect x="660" y="80" width="170" height="70" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><text x="745" y="110" text-anchor="middle" font-weight="700">MCP23017</text><text x="745" y="132" text-anchor="middle">GPA (n−1)</text>
+    <path d="M470 115 V40 H540" stroke="var(--cu)" stroke-width="2.5" fill="none"/>
+    <rect x="540" y="29" width="70" height="22" rx="6" fill="#d9b060" stroke="currentColor"/><text x="575" y="22" text-anchor="middle">1 MΩ</text>
+    <path d="M610 40 H660" stroke="var(--red)" stroke-width="3"/><text x="668" y="45" fill="var(--red)" font-weight="700">3,3 V</text>
+    <path d="M470 115 V200" stroke="var(--cu)" stroke-width="2.5"/>
+    <line x1="450" y1="200" x2="490" y2="200" stroke="currentColor" stroke-width="3"/><line x1="450" y1="210" x2="490" y2="210" stroke="currentColor" stroke-width="3"/>
+    <text x="500" y="210">kapasitor 104</text>
+    <path d="M470 210 V240" stroke="currentColor" stroke-width="3"/><text x="478" y="252" font-weight="700">GND</text>
+    </g>
+   </svg>
+   <figcaption>Gambar 3. Satu jalur bilik. Buat 8 kali (R1 ke GPA0, R2 ke GPA1, dan seterusnya sampai R8 ke GPA7). Kalau biliknya kurang dari 8, jalur yang tidak terpakai tetap disolder resistornya, supaya pin MCP-nya tidak mengambang.</figcaption>
+  </figure>
+  <p>Urutan per jalur: <b>terminal → resistor 1 kΩ → titik simpul</b>. Dari titik simpul ada tiga cabang: ke <b>pin GPA MCP23017</b>, ke <b>resistor 1 MΩ</b> menuju rel 3,3 V, dan ke <b>kapasitor 104</b> menuju rel GND.</p>
+  <div class="tip">Kode warna resistor: <b>1 kΩ</b> = cokelat, hitam, hitam, cokelat. <b>1 MΩ</b> = cokelat, hitam, hitam, kuning. Kalau ragu, ukur pakai multimeter sebelum disolder.</div>
+ </div></div>
+
+ <div class="step"><div class="n">B4</div><div><h3>Pasang 6 terminal block di tepi kanan</h3><p>Dari atas ke bawah: <b>R1·R2, R3·R4, R5·R6, R7·R8, Banjir A·Banjir B, GND·GND</b>. Lubang kabel terminal menghadap keluar papan. Sambungkan kedua pin GND ke rel GND.</p></div></div>
+
+ <div class="step"><div class="n">B5</div><div><h3>Komponen probe banjir</h3><ul><li>GPIO26 → resistor <b>1 kΩ</b> → terminal <b>Banjir A</b>.</li><li>Terminal <b>Banjir B</b> → GPIO35.</li><li>GPIO35 → resistor <b>1 MΩ</b> → rel GND.</li></ul></div></div>
+
+ <div class="step"><div class="n">B6</div><div><h3>Header untuk BME680 dan PIR, lalu jalur I²C</h3><ul>
+  <li><b>Header BME680</b> (6 pin male, di tepi atas kiri): 3,3 V · GND · SCL · SDA · CS ke 3,3 V · SDO ke GND.</li>
+  <li><b>Header PIR</b> (3 pin male, di tepi bawah kiri): 3,3 V · OUT ke GPIO36 · GND.</li>
+  <li><span style="color:var(--blue);font-weight:700">SDA (biru)</span>: GPIO21 ke SDA MCP23017 ke SDA header BME680.</li>
+  <li><span style="color:var(--amb);font-weight:700">SCL (kuning)</span>: GPIO22 ke SCL MCP23017 ke SCL header BME680.</li>
+  <li><span style="color:var(--vio);font-weight:700">INTA (ungu)</span>: dari pin INTA MCP23017 ke GPIO39.</li>
+  <li>Pin MCP23017: <b>VCC dan RST</b> ke 3,3 V; <b>GND, A0, A1, A2</b> ke GND. Jangan biarkan RST mengambang.</li>
+ </ul></div></div>
+
+ <div class="step"><div class="n">B7</div><div><h3>Periksa sebelum memasang modul</h3><p>Dengan FireBeetle dan MCP23017 masih dicabut, ukur hambatan antara rel 3,3 V dan GND. Hasilnya <b>tidak boleh mendekati 0 Ω</b>, karena itu tanda korslet. Periksa juga tidak ada timah yang menjembatani dua lubang berdekatan. Setelah itu baru tancapkan modulnya.</p></div></div>
+</div></section>
+
+<section id="c" class="alt"><div class="wrap">
+ <h2>C. Tes di meja</h2>
+ <div class="stage"><span>±30 menit</span><span class="t">laptop, kabel USB-C data, Arduino IDE</span></div>
+ <div class="step"><div class="n">C1</div><div><h3>Nyalakan lewat USB dulu</h3><p>Colok FireBeetle ke laptop <b>tanpa baterai</b>. Ukur rel 3,3 V: harus <b>3,2–3,4 V</b>. Kalau ada yang panas, cabut segera.</p></div></div>
+ <div class="step"><div class="n">C2</div><div><h3>Cek bus I²C</h3><p>Sambungkan BME680 ke headernya dengan 6 kabel dupont, lalu upload sketch ini dari Arduino IDE (board: <b>FireBeetle 2 ESP32-E</b> atau <b>ESP32 Dev Module</b>). Buka Serial Monitor dengan kecepatan 115200.</p>
+  <pre id="i2c">#include &lt;Wire.h&gt;
+void setup() {
+  Serial.begin(115200);
+  Wire.begin(21, 22);          // SDA, SCL
+  delay(500);
+  for (uint8_t a = 1; a &lt; 127; a++) {
+    Wire.beginTransmission(a);
+    if (Wire.endTransmission() == 0) Serial.printf("Ketemu 0x%02X\n", a);
+  }
+  Serial.println("Selesai");
+}
+void loop() {}</pre>
+  <button class="copy" id="copy-i2c" type="button">Salin kode</button>
+  <p style="margin-top:12px">Hasil yang benar: <b>0x20</b> (MCP23017) dan <b>0x76</b> (BME680; bisa juga 0x77, tergantung modulnya). Kalau salah satunya tidak muncul, lihat <a href="#masalah">Masalah umum</a>.</p></div></div>
+ <div class="step"><div class="n">C3</div><div><h3>Tes tiap jalur bilik</h3><p>Sambungkan satu MC-38 ke terminal R1 dan GND. Ukur tegangan di pin GPA0: dekatkan magnetnya, lalu jauhkan. Angkanya harus berpindah antara <b>±0 V</b> dan <b>±3,3 V</b>. Ulangi untuk R2 sampai R8.</p></div></div>
+ <div class="step"><div class="n">C4</div><div><h3>Tes probe banjir dan PIR</h3><ul><li>Rangkai kaki probe banjir (lihat E5), sambungkan ke terminal Banjir A dan B, lalu celupkan ujung bautnya ke piring berisi air keran. Firmware yang akan membaca tanda ini; untuk sekarang cukup pastikan tidak ada sambungan yang putus.</li><li>PIR: ukur OUT ke GND. Saat tangan bergerak di depannya, tegangannya naik ke ±3,3 V selama beberapa detik.</li></ul></div></div>
+ <div class="step"><div class="n">C5</div><div><h3>Baru pasang baterai</h3><p>Cabut USB, pasang sel, lalu colok JST. LED FireBeetle seharusnya menyala. Firmware PHANTOM akan saya buatkan terpisah. Sampai firmware-nya jadi, node belum mengirim data ke dashboard.</p></div></div>
+</div></section>
+
+<section id="d"><div class="wrap">
+ <h2>D. Masuk casing</h2>
+ <div class="stage"><span>±30 menit</span><span class="t">obeng, velcro, dempul non-silikon</span></div>
+ <figure>
+  <svg viewBox="0 0 980 340" role="img" aria-label="Casing dibuka: base di atas menempel plafon berisi holder baterai, perfboard dan kantong sensor BME680; cover di bawah berisi tabung penjepit PIR dan kisi sensor; cover dipasang dengan dorong lalu putar searah jarum jam">
+   <g fill="currentColor" font-size="14">
+   <rect x="60" y="20" width="860" height="14" fill="var(--mute)" opacity=".35"/><text x="490" y="16" text-anchor="middle" fill="var(--mute)">plafon</text>
+   <path d="M120 34 H860 V50 H840 V110 H140 V50 H120 Z" fill="none" stroke="currentColor" stroke-width="2.5"/>
+   <text x="150" y="132" font-weight="700">BASE (disekrup ke plafon)</text>
+   <rect x="170" y="64" width="190" height="40" rx="6" fill="var(--soft)" stroke="currentColor"/><text x="265" y="89" text-anchor="middle">holder baterai + velcro</text>
+   <rect x="400" y="64" width="230" height="10" fill="var(--pcb)"/><rect x="420" y="74" width="60" height="24" fill="#2b2f36"/><rect x="500" y="74" width="40" height="18" fill="#2350a8"/><rect x="600" y="74" width="22" height="26" fill="#2f7fd6"/>
+   <text x="515" y="60" text-anchor="middle">perfboard di 4 tiang</text>
+   <rect x="680" y="50" width="120" height="60" fill="none" stroke="var(--cu)" stroke-width="2.5"/><rect x="715" y="80" width="50" height="14" fill="#7b3fa0"/><text x="740" y="128" text-anchor="middle" fill="var(--cu)" font-weight="700">kantong BME680</text>
+   <path d="M490 150 V185" stroke="currentColor" stroke-width="2" marker-end="url(#ar2)"/>
+   <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+   <text x="505" y="172">dorong ke atas, lalu putar ±30° searah jarum jam</text>
+   <path d="M120 200 H860 V300 Q860 312 848 312 H132 Q120 312 120 300 Z" fill="none" stroke="currentColor" stroke-width="2.5"/>
+   <text x="490" y="250" text-anchor="middle" font-weight="700">COVER (menghadap ke lantai)</text>
+   <rect x="210" y="220" width="24" height="40" fill="var(--soft)" stroke="currentColor"/><path d="M212 312 q10 -14 20 0" fill="none" stroke="currentColor" stroke-width="2"/><text x="222" y="330" text-anchor="middle">lensa PIR</text>
+   <g stroke="var(--cu)" stroke-width="3"><line x1="700" y1="312" x2="720" y2="312"/><line x1="730" y1="312" x2="750" y2="312"/><line x1="760" y1="312" x2="780" y2="312"/></g><text x="740" y="332" text-anchor="middle" fill="var(--cu)">kisi sensor</text>
+   </g>
+  </svg>
+  <figcaption>Gambar 4. Isi casing, dilihat dari samping. Kantong BME680 terpisah dari ruang elektronik, jadi yang dibaca sensor adalah udara toilet, bukan udara di dalam casing.</figcaption>
+ </figure>
+ <div class="step"><div class="n">D1</div><div><h3>Cetak dan bersihkan</h3><p>Cetak <code>node-ruangan-cover.stl</code>, <code>node-ruangan-base.stl</code>, dan <code>node-tandon-flood_foot.stl</code> dengan PETG, layer 0,2 mm, 4 dinding, infill 25 %, tanpa support. Buang serabut plastik di lubang sekrup dan di alur kunci putar.</p></div></div>
+ <div class="step"><div class="n">D2</div><div><h3>Holder baterai</h3><p>Letakkan holder di dudukannya. Masukkan tali velcro lewat 2 slot di lantai base, lalu ikat. Celah di sisi dudukan untuk jari, supaya holder gampang diangkat saat ganti baterai.</p></div></div>
+ <div class="step"><div class="n">D3</div><div><h3>Perfboard</h3><p>Sekrup perfboard ke 4 tiang dengan sekrup tapping M3×6. Terminal block menghadap ke tepi casing, sisi yang dekat lubang kabel.</p></div></div>
+ <div class="step"><div class="n">D4</div><div><h3>BME680 ke kantong sensor</h3><p>Masukkan modul BME680 ke kantong. Kabel dupont lewat celah 6×3 mm, lalu tutup celahnya dengan <b>epoxy putty atau busa</b>.</p><div class="warn">Jangan pakai silikon atau lem tembak yang mengandung silikon di dekat BME680. Uapnya merusak sensor bau secara permanen.</div></div></div>
+ <div class="step"><div class="n">D5</div><div><h3>PIR ke cover</h3><p>Tekan PIR ke tabung penjepit di sisi dalam cover sampai lensanya muncul di lubang wajah. Sambungkan 3 kabel dupont ke header PIR. Sisakan kabel secukupnya supaya cover bisa diputar. Taruh 1–2 sachet silica gel di ruang elektronik.</p></div></div>
+</div></section>
+
+<section id="e" class="alt"><div class="wrap">
+ <h2>E. Pemasangan di toilet pria</h2>
+ <div class="stage"><span>±2–3 jam</span><span class="t">tangga, bor, obeng, trunking, kabel 4-core</span></div>
+ <div class="warn">Bekerja di tangga sebaiknya ditemani orang lain, dan kerjakan di luar jam ramai. Pastikan tidak ada kabel listrik di dalam plafon pada titik yang akan dibor.</div>
+ <div class="grid2">
+  <figure>
+   <svg viewBox="0 0 460 300" role="img" aria-label="Pintu bilik dilihat dari atas: saklar MC-38 di kusen, magnet di daun pintu, jarak maksimal 10 mm saat pintu tertutup, dan kedua garis tanda sejajar">
+    <g fill="currentColor" font-size="14">
+    <rect x="30" y="40" width="60" height="230" fill="var(--soft)" stroke="currentColor" stroke-width="2"/><text x="60" y="30" text-anchor="middle" font-weight="700">kusen</text>
+    <rect x="100" y="40" width="30" height="230" fill="none" stroke="currentColor" stroke-width="2"/><text x="160" y="30" text-anchor="middle" font-weight="700">daun pintu</text>
+    <rect x="62" y="120" width="26" height="60" rx="4" fill="#f4f4f4" stroke="currentColor"/>
+    <rect x="102" y="120" width="26" height="60" rx="4" fill="#f4f4f4" stroke="currentColor"/><text x="190" y="134">saklar di kusen, magnet di pintu</text>
+    <line x1="60" y1="150" x2="92" y2="150" stroke="var(--cu)" stroke-width="2"/><line x1="100" y1="150" x2="132" y2="150" stroke="var(--cu)" stroke-width="2"/>
+    <path d="M88 100 H102" stroke="var(--red)" stroke-width="2"/><text x="190" y="104" fill="var(--red)" font-weight="700">celah maks. 10 mm</text>
+    <path d="M102 100 L185 100" stroke="var(--red)" stroke-width="1" stroke-dasharray="3 3"/>
+    <text x="190" y="164" fill="var(--cu)">garis tanda harus sejajar</text>
+    <path d="M60 180 V290 H440" stroke="var(--cu)" stroke-width="3" fill="none"/><text x="250" y="284">ke trunking, lalu ke node</text>
+    </g>
+   </svg>
+   <figcaption>Gambar 5. Saklar MC-38 dipasang di kusen (diam), magnetnya di daun pintu (bergerak).</figcaption>
+  </figure>
+  <figure>
+   <svg viewBox="0 0 460 300" role="img" aria-label="Satu kabel 4-core melayani tiga bilik: hitam untuk GND bersama, tiga kabel lain untuk sinyal bilik masing-masing">
+    <g fill="currentColor" font-size="14">
+    <rect x="30" y="40" width="120" height="220" rx="10" fill="none" stroke="currentColor" stroke-width="2"/><text x="90" y="66" text-anchor="middle" font-weight="700">kabel 4-core</text>
+    <g stroke-width="5"><line x1="50" y1="100" x2="300" y2="100" stroke="var(--red)"/><line x1="50" y1="140" x2="300" y2="140" stroke="#3c9a52"/><line x1="50" y1="180" x2="300" y2="180" stroke="#d4b200"/><line x1="50" y1="220" x2="300" y2="220" stroke="currentColor"/></g>
+    <text x="310" y="105">sinyal bilik 1</text><text x="310" y="145">sinyal bilik 2</text><text x="310" y="185">sinyal bilik 3</text><text x="310" y="225" font-weight="700">GND bersama</text>
+    <text x="90" y="290" text-anchor="middle" fill="var(--mute)" font-size="13">merah di sini bukan plus</text>
+    </g>
+   </svg>
+   <figcaption>Gambar 6. Satu kabel 4-core cukup untuk 3 bilik. Tulis di kertas warna mana untuk bilik mana.</figcaption>
+  </figure>
+ </div>
+ <div class="step"><div class="n">E1</div><div><h3>Pasang base di plafon</h3><p>Pilih titik di tengah plafon atau jalur ventilasi, jangan tepat di atas pintu masuk. Tempelkan base, tandai 2 lubang, lalu bor. Pakai <b>fisher gipsum</b> kalau plafonnya gipsum. Kabel bilik merayap di permukaan plafon dan masuk lewat <b>alur tersembunyi</b> di balik base, lalu naik ke lubang Ø12. Putar base supaya alur itu menghadap ke arah datangnya trunking.</p></div></div>
+ <div class="step"><div class="n">E2</div><div><h3>Sensor pintu tiap bilik</h3><p>Pasang MC-38 seperti Gambar 5, pakai sekrup atau double tape bawaannya. Tutup pintu dan pastikan celahnya tidak lebih dari 10 mm. Catat nomor bilik dari yang paling dekat pintu masuk (bilik 1) sampai yang paling jauh.</p></div></div>
+ <div class="step"><div class="n">E3</div><div><h3>Tarik kabel dan sambung</h3><p>Rutekan kabel 4-core di dalam trunking, dari tiap kelompok 3 bilik ke node. Sambung kabel bawaan MC-38 ke kabel 4-core dengan <b>solder + heat shrink</b>. Satu kabel MC-38 ke sinyal bilik itu, kabel satunya ke GND. Sisakan ±20 cm di ujung node.</p></div></div>
+ <div class="step"><div class="n">E4</div><div><h3>Masukkan ke terminal</h3><p>Kupas ujung kabel ±6 mm, pilin, lalu masukkan ke terminal: sinyal bilik 1 ke R1, bilik 2 ke R2, dan seterusnya. Semua kabel GND ke terminal GND (dua lubang GND boleh diisi beberapa kabel yang dipilin jadi satu). Kencangkan, lalu tarik pelan untuk memastikan tidak lepas.</p></div></div>
+ <div class="step"><div class="n">E5</div><div><h3>Probe banjir</h3>
+  <figure>
+   <svg viewBox="0 0 620 230" style="max-width:640px" role="img" aria-label="Potongan kaki probe banjir: dua baut stainless menembus kaki, mur atas menjepit skun kabel, mur bawah mengatur ujung baut 2 sampai 3 milimeter di atas lantai, rongga atas diisi epoksi">
+    <g fill="currentColor" font-size="14">
+    <line x1="20" y1="190" x2="600" y2="190" stroke="currentColor" stroke-width="3"/><text x="560" y="214" fill="var(--mute)">lantai</text>
+    <rect x="160" y="110" width="300" height="50" rx="14" fill="var(--soft)" stroke="currentColor" stroke-width="2"/>
+    <rect x="175" y="160" width="16" height="30" fill="var(--soft)" stroke="currentColor"/><rect x="430" y="160" width="16" height="30" fill="var(--soft)" stroke="currentColor"/>
+    <rect x="270" y="80" width="80" height="36" fill="var(--cu)" opacity=".35"/><text x="310" y="72" text-anchor="middle" fill="var(--cu)" font-weight="700">epoksi</text>
+    <g fill="#9aa3ad" stroke="currentColor"><rect x="283" y="86" width="12" height="96"/><rect x="325" y="86" width="12" height="96"/><rect x="277" y="96" width="24" height="9"/><rect x="319" y="96" width="24" height="9"/><rect x="277" y="160" width="24" height="9"/><rect x="319" y="160" width="24" height="9"/></g>
+    <path d="M300 182 V190" stroke="var(--red)" stroke-width="2"/><text x="20" y="214" fill="var(--red)" font-weight="700">ujung baut 2–3 mm di atas lantai</text>
+    <text x="40" y="100">mur atas + skun kabel</text><path d="M180 96 H275" stroke="currentColor" stroke-width="1"/>
+    <text x="470" y="150">mur bawah = penyetel tinggi</text><path d="M345 164 L466 146" stroke="currentColor" stroke-width="1"/>
+    </g>
+   </svg>
+   <figcaption>Gambar 7. Kaki probe banjir. Air genangan masuk ke bawah kaki dan menyentuh kedua ujung baut.</figcaption>
+  </figure>
+  <p>Masukkan 2 baut M4 stainless dari bawah. Setel mur bawah supaya ujung baut <b>2–3 mm</b> di atas lantai. Pasang skun kabel di mur atas, lalu isi rongga atas dengan epoksi. Tempelkan ke lantai di titik yang paling cepat tergenang dengan double tape outdoor. Kabelnya ke terminal Banjir A dan Banjir B (urutannya bebas).</p></div></div>
+ <div class="step"><div class="n">E6</div><div><h3>Baterai dan tutup</h3><p>Colok JST baterai ke FireBeetle. Sejajarkan 3 jalur masuk cover dengan 3 tonjolan di base, dorong ke atas, lalu <b>putar ±30° searah jarum jam</b> (dilihat dari bawah) sampai terasa mengunci. Arahkan kisi sensor ke tengah ruangan.</p></div></div>
+</div></section>
+
+<section id="akhir"><div class="wrap">
+ <h2>Cek akhir</h2>
+ <div class="check" id="list-akhir"></div>
+ <p class="small" style="margin-top:16px">Rancangan ini belum pernah dirakit dan diuji di lapangan. Sebelum dipasang permanen, minta orang yang paham elektronika dan kelistrikan memeriksa rangkaian dan paket baterainya.</p>
+</div></section>
+
+<section id="masalah" class="alt"><div class="wrap">
+ <h2>Masalah umum</h2>
+ <table class="stack">
+  <thead><tr><th>Gejala</th><th>Kemungkinan penyebab</th><th>Yang dicek</th></tr></thead>
+  <tbody id="trouble"></tbody>
+ </table>
+</div></section>
+</main>
+
+<script>
+{
+ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const komp = ['FireBeetle 2 ESP32-E','Modul BME680','Modul MCP23017','PIR AM312','MC-38 sebanyak jumlah bilik','Perfboard 6×8 cm double layer','Female dan male header 1×40','Resistor 1 kΩ × 9 dan 1 MΩ × 9','Kapasitor keramik 104 × 8','Terminal block KF301-2P × 6','Kabel dupont female–female','Kabel tunggal 24 AWG (merah, hitam, biru, kuning, ungu)','2 × Molicel 18650','Holder 2×18650 paralel','Modul proteksi 1S (DW01 + 8205A)','Kabel JST PH2.0','Kabel 4-core, trunking, dan klip','2 baut M4 stainless + 4 mur + skun','Casing: cover, base, kaki probe banjir'];
+ const alat = ['Solder, timah, dan flux','Multimeter dengan rentang µA','Tang potong dan tang kupas','Heat shrink','Obeng plus kecil','Bor + mata bor 6 mm','Fisher (gipsum kalau plafon gipsum) + sekrup 4×30','Sekrup tapping M3×6 × 4','Tali velcro (lebar maks. 18 mm)','Epoxy putty (bukan silikon)','Lem epoksi dan double tape outdoor','Laptop + kabel USB-C data','Tangga yang kokoh'];
+ const akhir = ['Tegangan baterai 3,6–4,2 V dan polaritas JST sudah dicek','Scanner I²C menemukan 0x20 dan 0x76 (atau 0x77)','Tiap bilik berganti 0 V ↔ 3,3 V saat pintu dibuka dan ditutup','Celah magnet MC-38 tidak lebih dari 10 mm saat pintu tertutup','Probe banjir 2–3 mm di atas lantai dan epoksinya sudah kering','Celah kabel kantong BME680 tertutup epoxy putty, tanpa silikon','Cover terkunci dan tidak bergoyang saat ditarik pelan','Nomor bilik dan warna kabel sudah dicatat'];
+ const pins = [
+  ['Rel 3,3 V','FireBeetle 3V3','merah','Sumber daya semua modul'],
+  ['Rel GND','FireBeetle GND','hitam','GND bersama'],
+  ['GPIO21 (SDA)','SDA MCP23017 dan BME680','biru','Bus I²C'],
+  ['GPIO22 (SCL)','SCL MCP23017 dan BME680','kuning','Bus I²C'],
+  ['GPIO39 (A1)','INTA MCP23017','ungu','Bangunkan ESP32 saat pintu bergerak'],
+  ['GPIO36 (A0)','OUT PIR AM312','bebas','Deteksi orang'],
+  ['GPIO26 (D3)','1 kΩ → terminal Banjir A','bebas','Diberi tegangan hanya saat mengukur'],
+  ['GPIO35 (A3)','Terminal Banjir B + 1 MΩ ke GND','bebas','Membaca genangan'],
+  ['MCP23017 VCC, RST','Rel 3,3 V','merah','RST jangan mengambang'],
+  ['MCP23017 GND, A0, A1, A2','Rel GND','hitam','Alamat 0x20'],
+  ['MCP23017 GPA0…GPA7','Simpul jalur bilik 1…8','bebas','Lihat Gambar 3'],
+  ['BME680 VCC, CS','Rel 3,3 V','merah','CS ke 3,3 V = mode I²C'],
+  ['BME680 GND, SDO','Rel GND','hitam','SDO ke GND = alamat 0x76'],
+  ['Baterai','Holder → proteksi B± → P± → JST','merah/hitam','Cek + di board FireBeetle']
+ ];
+ const trouble = [
+  ['Scanner I²C tidak menemukan apa-apa','SDA dan SCL tertukar, atau 3,3 V tidak sampai ke modul','Ukur 3,3 V di pin VCC modul; tukar SDA/SCL'],
+  ['0x20 ada, 0x76/0x77 tidak','CS BME680 tidak ke 3,3 V, atau modulnya BME280','Cek kabel CS; baca tulisan chip di modul'],
+  ['0x76 ada, 0x20 tidak','RST MCP23017 mengambang, atau salah pasang modul SPI (MCP23S17)','Sambungkan RST ke 3,3 V; cek tulisan chip'],
+  ['Satu bilik selalu 0 V','Kabel sinyal bilik itu bersentuhan dengan GND, atau kapasitornya korslet','Lepas kabel dari terminal, lalu ukur lagi'],
+  ['Satu bilik selalu 3,3 V','Kabel putus, atau magnet terlalu jauh','Cek sambungan solder; dekatkan magnet (celah ≤ 10 mm)'],
+  ['Board tidak menyala dari baterai','JST terbalik, modul proteksi terkunci, atau sel kosong','Ukur P+/P−; colok USB sebentar untuk membuka proteksi'],
+  ['Modul panas','Korslet 3,3 V ke GND, atau modul terpasang terbalik','Cabut daya segera; ukur hambatan rel (langkah B7)']
+ ];
+ const box = (id, arr, pre) => { document.getElementById(id).innerHTML = arr.map((t,i) => `<label><input type="checkbox" id="${pre}${i}"><span>${esc(t)}</span></label>`).join(''); };
+ box('list-komp', komp, 'k'); box('list-alat', alat, 'a'); box('list-akhir', akhir, 'f');
+ document.getElementById('pins').innerHTML = pins.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+ document.getElementById('trouble').innerHTML = trouble.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+ const KEY = 'phantom-rakit-pria';
+ let saved = {};
+ try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+ document.querySelectorAll('.check input').forEach(el => {
+  if (saved[el.id]) el.checked = true;
+  el.addEventListener('change', () => { saved[el.id] = el.checked; try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} });
+ });
+ const btn = document.getElementById('copy-i2c');
+ btn.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(document.getElementById('i2c').textContent); btn.textContent = 'Tersalin'; }
+  catch (e) { btn.textContent = 'Salin manual dari kotak di atas'; }
+  setTimeout(() => { btn.textContent = 'Salin kode'; }, 2500);
+ });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

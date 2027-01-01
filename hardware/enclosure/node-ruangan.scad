@@ -46,9 +46,9 @@ GROOVE_DR  = 1.9;    // kedalaman alur di dinding cover
 // ---------- Tata letak dalam (sumbu: +y ke arah kantong sensor) ----------
 BATT   = [42, 78];   // holder 2×18650 paralel (x, y) ± 1 mm
 BATT_C = [-27, 0];   // pusat dudukan baterai
-PCB    = [50, 70];   // perfboard 5×7 cm
-PCB_C  = [23, 0];
-PCB_HOLE = [46, 66]; // jarak lubang perfboard 5×7 (pusat ke pusat)
+PCB    = [60, 80];   // perfboard 6×8 cm
+PCB_C  = [26, 0];
+PCB_HOLE = [56, 76]; // jarak lubang perfboard 6×8 (pusat ke pusat) — cek papanmu
 STANDOFF_H = 6;
 
 POCKET   = [34, 20]; // kantong sensor BME680 (ukuran dalam)

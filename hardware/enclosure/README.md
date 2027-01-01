@@ -28,7 +28,7 @@ Semua bagian didesain **tanpa support**. Overhang paling curam 45°, termasuk al
 ## Node ruangan: cara merakit
 
 1. **Sebelum mencetak, ukur PIR AM312-mu.** Ubah `PIR_D` di `node-ruangan.scad` kalau lensanya bukan Ø10 mm. Ukur juga holder 2×18650 (`BATT`); defaultnya 42 × 78 mm.
-2. Base: pasang holder baterai di dudukan dan ikat dengan tali velcro lewat 2 slot di lantai base. Perfboard 5×7 cm disekrup ke 4 tiang dengan sekrup tapping M2,5/M3 × 6.
+2. Base: pasang holder baterai di dudukan dan ikat dengan tali velcro lewat 2 slot di lantai base. Perfboard 6×8 cm disekrup ke 4 tiang dengan sekrup tapping M2,5/M3 × 6.
 3. Modul BME680 dimasukkan ke **kantong sensor** (kotak kecil di dekat tepi). Kabel I²C lewat celah 6×3 mm, lalu celahnya ditutup **dempul atau busa non-silikon**. Kantong ini memisahkan udara toilet dari ruang elektronik, sehingga sensor membaca udara toilet, bukan udara di dalam casing.
 4. PIR ditekan ke tabung penjepit di sisi dalam cover sampai lensanya muncul di lubang wajah.
 5. Base disekrup ke plafon dengan 2 sekrup kepala rata (countersunk) + fisher. Kabel reed dari trunking masuk lewat **alur tersembunyi di balik base**, lalu naik ke lubang Ø12. Kabel tidak terlihat dari bawah.

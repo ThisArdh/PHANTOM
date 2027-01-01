@@ -25,7 +25,7 @@ Alasan pemilihan komponen dan rangkaiannya ada di [`hardware.md`](hardware.md). 
 | ✓ | Barang | Jumlah | Perkiraan total |
 |---|---|---|---|
 | ☐ | Kit resistor (pastikan ada 1 MΩ, 100 kΩ, 1 kΩ) + kapasitor keramik 100 nF | 1 kit + 30 pcs | Rp 25–45rb |
-| ☐ | Perfboard 5×7 cm (1 dipotong jadi 5×3 cm untuk tandon) | 4 | Rp 12–24rb |
+| ☐ | Perfboard 6×8 cm untuk node toilet + 5×7 cm (dipotong 5×3 cm) untuk node tandon | 2 + 2 | Rp 14–28rb |
 | ☐ | Pin header jantan & betina, kabel jumper | 1 set | Rp 15–30rb |
 | ☐ | Kabel JST PH2.0 2-pin (sambungan paket baterai) | 6 | Rp 12–24rb |
 | ☐ | Terminal block sekrup 2-pin pitch 5 mm (ujung kabel reed) | 20 | Rp 15–30rb |
